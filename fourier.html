@@ -1,0 +1,955 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}@media(prefers-color-scheme:dark){:root{color-scheme:dark}}body{margin:0;font:14px sans-serif}</style></head><body>
+<title>De armónicos a señales</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Concepto: una sola página-guion en 9 partes. Cada tipo de señal tiene su color Y su forma de trazo (línea, escalera, palitos, palitos con niveles), para no depender solo del color. */
+:root{
+  --bg:#EEF0F3; --panel:#FFFFFF; --ink:#14213D; --soft:#4A5568; --muted:#6B7587; --line:#D9DDE4; --scope:#F7F8FA;
+  --an:#2a78d6;  /* analógica */
+  --mu:#d9591f;  /* muestreada */
+  --cu:#0e8a78;  /* cuantizada */
+  --di:#6a3fb5;  /* digital */
+  --ghost:#B8C2D0; --grid:#E3E7EE; --ok:#1c7c4a; --ok-bg:#E4F4EA; --bad:#b3341f; --bad-bg:#FDEEE7; --tip-bg:#EAF1FB;
+  --sans:'IBM Plex Sans','Segoe UI',Arial,sans-serif; --mono:'IBM Plex Mono','Courier New',monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1422; --panel:#161F31; --ink:#E7EBF3; --soft:#B3BCCB; --muted:#8F9BAF; --line:#2A3650; --scope:#0F1728;
+    --an:#5b9df0; --mu:#f08a57; --cu:#3fc4ad; --di:#a58be8;
+    --ghost:#44526B; --grid:#1E2A42; --ok:#5fcf93; --ok-bg:#12301f; --bad:#f28a76; --bad-bg:#3A2418; --tip-bg:#13233b; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1422; --panel:#161F31; --ink:#E7EBF3; --soft:#B3BCCB; --muted:#8F9BAF; --line:#2A3650; --scope:#0F1728;
+  --an:#5b9df0; --mu:#f08a57; --cu:#3fc4ad; --di:#a58be8;
+  --ghost:#44526B; --grid:#1E2A42; --ok:#5fcf93; --ok-bg:#12301f; --bad:#f28a76; --bad-bg:#3A2418; --tip-bg:#13233b; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg); color:var(--ink); font-family:var(--sans); font-size:16px; line-height:1.55; margin:0;
+  padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px)); padding-block:0}
+.wrap{max-width:1180px; margin:0 auto; padding-block:28px 56px; display:flex; flex-direction:column; gap:26px}
+header{display:flex; flex-direction:column; gap:8px}
+.eyebrow{font-family:var(--mono); font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--an)}
+h1{font-size:clamp(28px,4.4vw,42px); font-weight:600; margin:0; text-wrap:balance; line-height:1.12}
+header p{margin:0; color:var(--soft); max-width:68ch}
+nav.toc{display:flex; flex-wrap:wrap; gap:8px}
+nav.toc a{font:500 14px var(--sans); color:var(--ink); text-decoration:none; padding:6px 12px; border:1px solid var(--line); border-radius:999px; background:var(--panel)}
+nav.toc a:hover{border-color:var(--an)}
+nav.toc a:focus-visible{outline:3px solid var(--an); outline-offset:2px}
+section.lab{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:24px; display:flex; flex-direction:column; gap:20px; scroll-margin-top:12px}
+.parte{font-family:var(--mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted)}
+h2{font-size:24px; margin:2px 0 6px; font-weight:600; text-wrap:balance; line-height:1.2}
+h3{font-size:16px; margin:0; font-weight:600}
+.lead{margin:0; color:var(--soft); max-width:72ch}
+.lead b, .note b{color:var(--ink); font-weight:600}
+.note{margin:0; font-size:14px; color:var(--soft); max-width:80ch}
+code,.m{font-family:var(--mono); font-size:.94em}
+/* tarjetas de motivación */
+.why{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px}
+.why div{background:var(--scope); border:1px solid var(--line); border-radius:8px; padding:14px 16px; min-width:0}
+.why p{margin:4px 0 0; font-size:14px; color:var(--soft)}
+/* controles */
+.ctrlbar{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:16px 24px; align-items:start}
+.field{display:flex; flex-direction:column; gap:6px; min-width:0}
+.field label,.field .lbl{font-size:13px; font-weight:500; color:var(--soft); display:flex; justify-content:space-between; gap:8px}
+.field output{font-family:var(--mono); color:var(--ink); font-variant-numeric:tabular-nums}
+input[type=range]{width:100%; accent-color:var(--an)}
+.seg{display:flex; flex-wrap:wrap; gap:6px}
+.seg button{font:500 14px var(--sans); padding:7px 12px; border-radius:6px; border:1px solid var(--line); background:var(--scope); color:var(--ink); cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink); color:var(--panel); border-color:var(--ink)}
+button.btn{font:600 14px var(--sans); padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--ink); cursor:pointer}
+button.btn.primary{background:var(--an); color:#fff; border-color:var(--an)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--an); outline-offset:2px}
+.readout{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px}
+.readout div{background:var(--scope); border:1px solid var(--line); border-radius:6px; padding:8px 10px; display:flex; flex-direction:column; min-width:0}
+.readout span{font-size:12px; color:var(--muted)}
+.readout b{font-family:var(--mono); font-weight:500; font-size:17px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere}
+/* cuatro señales */
+.colh{display:grid; grid-template-columns:1fr 1fr; gap:16px; font-family:var(--mono); font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:-8px}
+.four{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+.pn{display:flex; flex-direction:column; gap:8px; min-width:0}
+.pn .hd{display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap}
+.pn .nm{display:flex; align-items:center; gap:8px; font-weight:600}
+.pn .sw{width:22px; height:4px; border-radius:2px; display:inline-block}
+.chips{display:flex; gap:6px; flex-wrap:wrap}
+.chip{font-size:12px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--soft); background:var(--scope); white-space:nowrap}
+canvas{width:100%; height:auto; background:var(--scope); border:1px solid var(--line); border-radius:6px; display:block; max-width:100%}
+.pn .lis{align-self:flex-start}
+/* predicciones y retos */
+.predict{background:var(--tip-bg); border:1px solid var(--line); border-radius:8px; padding:16px; display:flex; flex-direction:column; gap:10px}
+.predict .tag{font-family:var(--mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--an)}
+.predict .pq{margin:0; font-weight:500}
+.opts{display:flex; flex-direction:column; gap:6px}
+.opts label{display:flex; gap:10px; align-items:flex-start; font-size:15px; cursor:pointer; padding:6px 8px; border-radius:6px; border:1px solid transparent}
+.opts label:hover{border-color:var(--line)}
+.opts input{margin-top:4px; width:16px; height:16px; accent-color:var(--an); flex:none}
+.opts label.right{background:var(--ok-bg); border-color:var(--ok)}
+.opts label.wrong{background:var(--bad-bg); border-color:var(--bad)}
+.fb{margin:0; font-weight:600; font-size:15px}
+.fb.ok{color:var(--ok)} .fb.no{color:var(--bad)}
+.expl{margin:0; font-size:14px; color:var(--soft); max-width:80ch}
+.predict .row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+/* tabla de muestras */
+.tbl{overflow-x:auto; border:1px solid var(--line); border-radius:6px}
+table.v{border-collapse:collapse; font-family:var(--mono); font-size:13px; font-variant-numeric:tabular-nums; width:100%}
+table.v th,table.v td{padding:5px 9px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap}
+table.v th{color:var(--muted); font-weight:500; text-align:left}
+table.v tr:last-child td,table.v tr:last-child th{border-bottom:none}
+table.v td.sel,table.v th.sel{background:var(--tip-bg); color:var(--mu); font-weight:500}
+.eq{font-family:var(--mono); font-size:15px; background:var(--scope); border:1px solid var(--line); border-radius:6px; padding:8px 12px; overflow-wrap:anywhere}
+/* operaciones */
+.two{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+.legend{display:flex; gap:14px; flex-wrap:wrap; font-size:13px; color:var(--soft)}
+.legend i{display:inline-block; width:18px; height:3px; vertical-align:middle; margin-right:5px; border-radius:2px}
+/* imagen */
+.imgrow{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr); gap:16px; align-items:start}
+.imgrow figure{margin:0; display:flex; flex-direction:column; gap:6px; min-width:0}
+.imgrow figcaption{font-size:13px; color:var(--soft)}
+.imgrow canvas{image-rendering:pixelated; aspect-ratio:1; touch-action:none}
+#idig{cursor:crosshair}
+.mat{display:grid; gap:2px; font-family:var(--mono); font-size:12px; font-variant-numeric:tabular-nums}
+.mat div{display:flex; align-items:center; justify-content:center; height:30px; border-radius:3px; min-width:0}
+.mat .ix{color:var(--muted); font-size:11px}
+.mat .c{outline:2px solid var(--mu); outline-offset:-2px}
+/* juego */
+.game{display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:20px; align-items:start}
+.q-card{background:var(--scope); border:1px solid var(--line); border-radius:8px; padding:16px; min-height:120px; display:flex; flex-direction:column; justify-content:center}
+.q-card p{margin:0; font-size:17px}
+.answers{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.answers button{font:600 15px var(--sans); padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; text-align:left; display:flex; align-items:center; gap:8px}
+.answers button:disabled{cursor:default; opacity:.9}
+.answers button .sw{width:14px; height:14px; border-radius:50%; flex:none}
+.answers button.right{background:var(--ok-bg); border-color:var(--ok)}
+.answers button.wrong{background:var(--bad-bg); border-color:var(--bad)}
+.prog{font-family:var(--mono); font-size:13px; color:var(--muted); display:flex; justify-content:space-between; gap:8px}
+.bar{height:6px; background:var(--line); border-radius:3px; overflow:hidden}
+.bar i{display:block; height:100%; background:var(--an); width:0; transition:width .25s}
+/* adelanto */
+.teaser{border:1px dashed var(--muted); border-radius:10px; padding:16px; display:flex; flex-direction:column; gap:14px}
+.teaser .tg{font-family:var(--mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--mu)}
+.teaser h3{font-size:18px}
+footer{font-size:13px; color:var(--muted)}
+@media (max-width:860px){
+  .four,.two,.game,.imgrow{grid-template-columns:1fr}
+  .colh{display:none}
+  .answers{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){ *{transition:none!important} }
+:root{ --la-fill:#FFE8A3; --la-line:#14213D; --la-wave:#d9591f; }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --la-fill:#F2D27A; --la-line:#0E1422; --la-wave:#f08a57; } }
+:root[data-theme="dark"]{ --la-fill:#F2D27A; --la-line:#0E1422; --la-wave:#f08a57; }
+/* mascota La */
+.la{display:flex; align-items:center; gap:12px; background:var(--scope); border:1px solid var(--line); border-left:4px solid var(--mu); border-radius:8px; padding:10px 14px}
+.la-av{width:44px; height:44px; flex:none}
+.la p{margin:0; font-size:15px; color:var(--soft)}
+.la p b{color:var(--ink)}
+/* deslizadores de armónicos */
+.hs{display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px 16px}
+.hs .field label{font-family:var(--mono); font-size:12px}
+.stopbtn{font:600 14px var(--sans); padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--ink); cursor:pointer}
+.legend .btn,.legend .stopbtn{margin-left:auto}
+.legend .btn+.stopbtn{margin-left:0}
+.pn canvas,.lab>canvas{touch-action:manipulation}
+.tbl{max-width:100%}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="la" viewBox="0 0 48 48">
+    <path d="M24 17c-5-3 5-6 0-9s5-6 0-8" transform="translate(0 4)" fill="none" stroke="var(--la-wave)" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="24" cy="6" r="2.6" fill="var(--la-wave)"/>
+    <circle cx="24" cy="31" r="15" fill="var(--la-fill)" stroke="var(--la-line)" stroke-width="2"/>
+    <circle cx="19" cy="29" r="2.1" fill="var(--la-line)"/><circle cx="29" cy="29" r="2.1" fill="var(--la-line)"/>
+    <path d="M19.5 35.5q4.5 3.5 9 0" fill="none" stroke="var(--la-line)" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
+</svg>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Señales y Sistemas · Laboratorio virtual</span>
+    <h1>De armónicos a señales</h1>
+    <p>Construye señales periódicas sumando sinusoides y mira cómo se ven en frecuencia. Todo es interactivo: mueve los controles, escucha el resultado y contesta a las preguntas antes de comprobar.</p>
+    <nav class="toc" aria-label="Partes del laboratorio">
+      <a href="#s0">Por qué mirar en frecuencia</a><a href="#s1">1 · Armónicos</a><a href="#s2">2 · Reconstruir</a><a href="#s3">3 · Coeficientes</a><a href="#s4">4 · Fasores</a><a href="#s5">5 · Espectro</a><a href="#s6">6 · Pulsos</a><a href="#s7">7 · Juego</a><a href="#s8">8 · Adelanto</a>
+    </nav>
+  </header>
+
+  <!-- ===== 0 ===== -->
+  <section class="lab" id="s0" aria-labelledby="h0">
+    <div><h2 id="h0">¿Por qué mirar en frecuencia?</h2>
+      <p class="lead">Una señal que en el tiempo parece complicada puede ser solo <b>unas pocas barras en frecuencia</b>. Los afinadores, Shazam, los ecualizadores y los analizadores de espectro trabajan así. La idea de este tema: escribir <b>cualquier señal periódica</b> como una suma de sinusoides cuyas frecuencias son múltiplos de una frecuencia fundamental.</p></div>
+    <div class="why">
+      <div><h3>Una cuerda de La</h3><p>Una cuerda de 110 Hz vibra a la vez a 110, 220, 330, 440 Hz… Cada una de esas frecuencias es un <b>armónico (harmonic)</b>. El timbre lo dan las amplitudes con que suena cada uno.</p></div>
+      <div><h3>Fundamental y periodo</h3><p>Si la señal se repite cada T₀ segundos, su frecuencia fundamental es <b>f₀ = 1/T₀</b>. Los armónicos están en <b>n·f₀</b>, con n = 1, 2, 3…</p></div>
+      <div><h3>El plan</h3><p>Primero sumas armónicos a mano (partes 1 y 2). Después ves cómo se calcula cuánto lleva cada uno (partes 3 y 4) y cómo se dibuja el resultado (partes 5 y 6).</p></div>
+    </div>
+    <div class="la"><svg class="la-av" aria-hidden="true"><use href="#la"/></svg><p><b>El La dice:</b> con ondas suaves se pueden fabricar hasta saltos bruscos. Vamos a comprobarlo.</p></div>
+  </section>
+
+  <!-- ===== 1 ===== -->
+  <section class="lab" id="s1" aria-labelledby="h1b">
+    <div><span class="parte">Parte 1</span><h2 id="h1b">Armónicos: el timbre de una nota</h2>
+      <p class="lead">Aquí la nota es siempre la misma (la fundamental f₀). Con los deslizadores cambias <b>cuánto pesa cada armónico</b> y ves cómo cambia la forma de la onda. Pulsa «Escuchar» para oír el timbre.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><span class="lbl">Fundamental f₀</span>
+        <div class="seg" id="f0sel">
+          <button type="button" data-v="110" aria-pressed="true">110 Hz (La)</button>
+          <button type="button" data-v="220" aria-pressed="false">220 Hz</button>
+          <button type="button" data-v="440" aria-pressed="false">440 Hz</button>
+        </div></div>
+      <div class="field"><span class="lbl">Ejemplos de reparto</span>
+        <div class="seg" id="preset">
+          <button type="button" data-v="solo" aria-pressed="false">Solo f₀</button>
+          <button type="button" data-v="cuerda" aria-pressed="false">Cuerda (1/n)</button>
+          <button type="button" data-v="impares" aria-pressed="false">Solo impares</button>
+          <button type="button" data-v="2y3" aria-pressed="false">Solo 2.º y 3.º</button>
+        </div></div>
+    </div>
+    <div class="hs" id="hsl"></div>
+    <div class="readout">
+      <div><span>Periodo T₀ = 1/f₀</span><b id="r1T"></b></div>
+      <div><span>Frecuencia fundamental f₀</span><b id="r1f"></b></div>
+      <div><span>Armónicos activos</span><b id="r1n"></b></div>
+    </div>
+    <div class="two">
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--an)"></i>Onda suma x(t)</span><span class="chip">dos periodos</span></div>
+        <canvas id="c1w" width="900" height="340" role="img" aria-label="Onda resultante de sumar los armónicos"></canvas></div>
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>Amplitud de cada armónico</span><span class="chip">en n·f₀</span></div>
+        <canvas id="c1s" width="900" height="340" role="img" aria-label="Amplitud de cada armónico en frecuencia"></canvas></div>
+    </div>
+    <div class="legend"><span><i style="background:var(--mu)"></i>cada armónico por separado (línea fina)</span><span><i style="background:var(--an)"></i>suma</span>
+      <button type="button" class="btn primary" id="p1play">▶ Escuchar</button><button type="button" class="btn stopbtn">■ Parar sonido</button></div>
+    <div class="predict" data-correct="b" id="p1">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">Dejas solo el 2.º y el 3.º armónico (220 Hz y 330 Hz si f₀ = 110 Hz). ¿Qué periodo tiene la onda suma?</p>
+      <div class="opts">
+        <label><input type="radio" name="p1" value="a"> 1/220 s: el del armónico más lento que suena.</label>
+        <label><input type="radio" name="p1" value="b"> 1/110 s = T₀: el patrón se repite cuando coinciden los dos.</label>
+        <label><input type="radio" name="p1" value="c"> 1/330 s: el del más rápido.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>Los dos son múltiplos de 110 Hz, y el patrón se repite cada 1/110 s, aunque la fundamental no esté presente. Pulsa «Solo 2.º y 3.º» y cuenta cuántos ciclos ves en dos periodos. Por eso todos los armónicos de f₀ construyen una señal de periodo T₀.</p>
+    </div>
+    <div class="la"><svg class="la-av" aria-hidden="true"><use href="#la"/></svg><p><b>El La dice:</b> si solo cambias las amplitudes, la nota es la misma y cambia el timbre.</p></div>
+  </section>
+
+  <!-- ===== 2 ===== -->
+  <section class="lab" id="s2" aria-labelledby="h2b">
+    <div><span class="parte">Parte 2</span><h2 id="h2b">Sumar armónicos hasta reconstruir la señal</h2>
+      <p class="lead">Elige una señal y cuántos armónicos usas (N). Con 1 armónico es una sinusoide, con 3 se intuye la forma y con 49 casi coincide. La serie de Fourier dice <b>exactamente</b> qué coeficiente lleva cada armónico; en la parte 3 verás de dónde salen.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><span class="lbl">Señal</span>
+        <div class="seg" id="sig2">
+          <button type="button" data-v="cuad" aria-pressed="true">Cuadrada</button>
+          <button type="button" data-v="sierra" aria-pressed="false">Diente de sierra</button>
+          <button type="button" data-v="trian" aria-pressed="false">Triangular</button>
+          <button type="button" data-v="pulsos" aria-pressed="false">Tren de pulsos</button>
+        </div></div>
+      <div class="field"><label for="N2">Armónicos usados N <output id="oN2">3</output></label>
+        <input id="N2" type="range" min="1" max="49" step="1" value="3"></div>
+    </div>
+    <div class="readout">
+      <div><span>Pico máximo de la suma</span><b id="r2pk"></b></div>
+      <div><span>Sobreimpulso respecto al salto</span><b id="r2gb"></b></div>
+      <div><span>Potencia del error / potencia de x(t)</span><b id="r2er"></b></div>
+    </div>
+    <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--an)"></i>Suma de los N primeros armónicos</span><span class="chip">dos periodos</span></div>
+      <canvas id="c2w" width="1000" height="360" role="img" aria-label="Señal original y suma parcial de la serie de Fourier"></canvas></div>
+    <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>Tamaño de cada armónico |Cₙ|</span><span class="chip">los usados, en color</span></div>
+      <canvas id="c2b" width="1000" height="200" role="img" aria-label="Módulo de los coeficientes de los primeros armónicos"></canvas></div>
+    <div class="legend"><span><i style="background:var(--ghost)"></i>x(t) original</span><span><i style="background:var(--an)"></i>suma de N armónicos</span>
+      <button type="button" class="btn primary" id="p2play">▶ Escuchar la suma</button><button type="button" class="btn stopbtn">■ Parar sonido</button></div>
+    <p class="note">El sonido usa f₀ = 220 Hz y se quita la componente continua, que no se oye. Con la cuadrada, N = 1 suena a una sinusoide y N = 49 suena «dura»: los armónicos altos son los que dan los saltos.</p>
+    <div class="predict" data-correct="c" id="p2a">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">Con la cuadrada, subes N de 3 a 49. Cerca del salto, ¿qué pasa con el pico que se pasa del valor correcto?</p>
+      <div class="opts">
+        <label><input type="radio" name="p2a" value="a"> Desaparece: con muchos armónicos la suma es exacta.</label>
+        <label><input type="radio" name="p2a" value="b"> Se hace cada vez más alto.</label>
+        <label><input type="radio" name="p2a" value="c"> Se estrecha, pero su altura se queda en torno al 9 % del salto.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>Es el fenómeno de Gibbs: el pico se hace más estrecho y se acerca al salto, pero no baja de ≈ 9 % del salto. Compruébalo en «Sobreimpulso» al mover N. En el instante exacto del salto la serie vale la media de los dos lados.</p>
+    </div>
+    <div class="predict" data-correct="a" id="p2b">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">Con N = 5 armónicos, ¿qué señal se parece más a su suma: la cuadrada o la triangular?</p>
+      <div class="opts">
+        <label><input type="radio" name="p2b" value="a"> La triangular: no tiene saltos y sus armónicos decaen como 1/n².</label>
+        <label><input type="radio" name="p2b" value="b"> La cuadrada: es la más sencilla.</label>
+        <label><input type="radio" name="p2b" value="c"> Igual: depende solo de N.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>La triangular es continua y sus armónicos caen como 1/n², así que con pocos ya está casi completa. Los saltos de la cuadrada necesitan muchos armónicos porque caen solo como 1/n. Mira el error en el cuadro «Potencia del error».</p>
+    </div>
+  </section>
+
+  <!-- ===== 3 ===== -->
+  <section class="lab" id="s3" aria-labelledby="h3b">
+    <div><span class="parte">Parte 3</span><h2 id="h3b">¿Qué miden los coeficientes?</h2>
+      <p class="lead">Para saber cuánto lleva x(t) del armónico n, la serie <b>multiplica</b> x(t) por ese armónico y <b>promedia</b> en un periodo. Si se parecen, el producto es casi siempre positivo y el promedio es grande. Si no se parecen, lo positivo y lo negativo se cancelan y el coeficiente vale 0. Es el banco de cuerdas afinadas a n·f₀ del vídeo: cada cuerda solo vibra con su frecuencia.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><span class="lbl">Señal x(t)</span>
+        <div class="seg" id="sig3">
+          <button type="button" data-v="cuad" aria-pressed="true">Cuadrada par</button>
+          <button type="button" data-v="sierra" aria-pressed="false">Diente de sierra</button>
+          <button type="button" data-v="ej1" aria-pressed="false">3 + 2cos + 4sen</button>
+        </div></div>
+      <div class="field"><span class="lbl">Armónico con el que se compara</span>
+        <div class="seg" id="fn3">
+          <button type="button" data-v="cos" aria-pressed="true">cos(2πn f₀ t)</button>
+          <button type="button" data-v="sen" aria-pressed="false">sen(2πn f₀ t)</button>
+        </div></div>
+      <div class="field"><label for="n3">Armónico n <output id="on3">1</output></label>
+        <input id="n3" type="range" min="0" max="8" step="1" value="1"></div>
+    </div>
+    <canvas id="c3" width="1000" height="520" role="img" aria-label="x(t), armónico de prueba y su producto"></canvas>
+    <div class="legend"><span><i style="background:var(--cu)"></i>producto por encima de 0 (suma)</span><span><i style="background:var(--bad)"></i>producto por debajo de 0 (resta)</span></div>
+    <div class="readout">
+      <div><span>Promedio de x(t)·armónico en un periodo</span><b id="r3avg"></b></div>
+      <div><span>Es el coeficiente</span><b id="r3name"></b></div>
+      <div><span>Qué significa</span><b id="r3msg" style="font-size:14px;font-family:var(--sans)"></b></div>
+    </div>
+    <p class="note">La señal «3 + 2cos + 4sen» es el ejercicio 1: x(t) = 3 + 2cos(2π·100t) + 4sen(2π·300t), con f₀ = 100 Hz. Allí a₀ = 3, a₁ = 1 y b₃ = 2. Prueba n = 3 con seno y n = 1 con coseno.</p>
+    <div class="predict" data-correct="b" id="p3">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">Con la onda cuadrada par, ¿cuánto vale el promedio de x(t)·sen(2πf₀t), con n = 1?</p>
+      <div class="opts">
+        <label><input type="radio" name="p3" value="a"> Un valor grande: el seno de f₀ se parece a la cuadrada.</label>
+        <label><input type="radio" name="p3" value="b"> Cero: x(t) es par, el seno es impar y el producto es impar (lo positivo y lo negativo se cancelan).</label>
+        <label><input type="radio" name="p3" value="c"> Un valor pequeño pero no nulo.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>Par por impar da impar, y el área de una función impar en un periodo simétrico es 0. Por eso, si x(t) es par, bₙ = 0 sin hacer ninguna integral. Mira la tabla de la parte 4 y la simetría en la parte 5.</p>
+    </div>
+    <div class="la"><svg class="la-av" aria-hidden="true"><use href="#la"/></svg><p><b>El La dice:</b> mira la simetría antes de integrar. ¡Te ahorras la mitad!</p></div>
+  </section>
+
+  <!-- ===== 4 ===== -->
+  <section class="lab" id="s4" aria-labelledby="h4b">
+    <div><span class="parte">Parte 4</span><h2 id="h4b">Fasores y serie exponencial</h2>
+      <p class="lead">Con la fórmula de Euler, un coseno real es la suma de <b>dos fasores (phasors)</b> de mitad de tamaño que giran en sentidos opuestos: los armónicos n y −n. La serie exponencial usa una sola fórmula para todos: <b>x(t) = Σ Cₙ e^(j2πn f₀ t)</b>, con Cₙ = aₙ − j·bₙ. Aquí ves la cadena de fasores girando y la señal que dibuja su punta.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><span class="lbl">Señal</span>
+        <div class="seg" id="sig4">
+          <button type="button" data-v="cuad" aria-pressed="true">Cuadrada</button>
+          <button type="button" data-v="sierra" aria-pressed="false">Diente de sierra</button>
+          <button type="button" data-v="trian" aria-pressed="false">Triangular</button>
+        </div></div>
+      <div class="field"><label for="N4">Parejas de fasores N (n = ±1 … ±N) <output id="oN4">3</output></label>
+        <input id="N4" type="range" min="1" max="12" step="1" value="3"></div>
+      <div class="field"><label for="t4">Instante t (en periodos) <output id="ot4">0,15 T₀</output></label>
+        <input id="t4" type="range" min="0" max="1000" step="1" value="150"></div>
+      <div class="field"><span class="lbl">Animación</span><div class="seg"><button type="button" id="play4" aria-pressed="false">▶ Girar</button></div></div>
+    </div>
+    <canvas id="c4" width="1000" height="440" role="img" aria-label="Cadena de fasores y señal que dibuja su punta"></canvas>
+    <div class="legend"><span><i style="background:var(--an)"></i>fasor n &gt; 0 (gira a la izquierda)</span><span><i style="background:var(--mu)"></i>fasor n &lt; 0 (gira a la derecha)</span><span><i style="background:var(--ink)"></i>punta: valor de la suma</span></div>
+    <div class="tbl"><table class="v" id="tb4"></table></div>
+    <p class="note">Los círculos tienen el radio de cada fasor. Los ejes están girados un cuarto de vuelta para que la parte real (Re) quede vertical y se pueda comparar con la señal de la derecha. Las líneas discontinuas unen la punta con el valor que se dibuja.</p>
+    <div class="predict" data-correct="a" id="p4">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">Los fasores de n y de −n giran en sentidos opuestos y son conjugados (C₋ₙ = Cₙ*). ¿Dónde acaba siempre la suma de la pareja?</p>
+      <div class="opts">
+        <label><input type="radio" name="p4" value="a"> Sobre el eje real: sus partes imaginarias se cancelan, y queda 2·Re{Cₙ e^(j2πnf₀t)}.</label>
+        <label><input type="radio" name="p4" value="b"> Sobre el eje imaginario.</label>
+        <label><input type="radio" name="p4" value="c"> Depende del instante: a veces es real y a veces imaginaria.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>Dos números complejos conjugados suman siempre un número real. Por eso, si x(t) es real, la punta de la cadena, después de añadir cada pareja, vuelve al eje real. Pon N = 1 y mueve t: verás que la punta sube y baja sobre el eje vertical (el real).</p>
+    </div>
+  </section>
+
+  <!-- ===== 5 ===== -->
+  <section class="lab" id="s5" aria-labelledby="h5b">
+    <div><span class="parte">Parte 5</span><h2 id="h5b">Espectro de barras y simetrías</h2>
+      <p class="lead">El <b>espectro</b> es el dibujo de los coeficientes: una barra por armónico, en n·f₀, con dos gráficas (amplitud |Cₙ| y fase ∠Cₙ). Con la señal real, la amplitud es simétrica y la fase antisimétrica. Retrasa o invierte la señal, o súmale una constante, y mira qué barras cambian.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><span class="lbl">Señal base</span>
+        <div class="seg" id="sig5">
+          <button type="button" data-v="cuad" aria-pressed="true">Cuadrada (par)</button>
+          <button type="button" data-v="sierra" aria-pressed="false">Sierra (impar)</button>
+          <button type="button" data-v="mezcla" aria-pressed="false">Cuadrada + sierra</button>
+        </div></div>
+      <div class="field"><label for="t05">Retardo t₀ <output id="ot05">0 T₀</output></label>
+        <input id="t05" type="range" min="-50" max="50" step="1" value="0"></div>
+      <div class="field"><label for="dc5">Componente continua <output id="odc5">0</output></label>
+        <input id="dc5" type="range" min="-4" max="4" step="1" value="0"></div>
+      <div class="field"><span class="lbl">Invertir el tiempo, x(−t)</span>
+        <div class="seg" id="rev5"><button type="button" data-v="0" aria-pressed="true">No</button><button type="button" data-v="1" aria-pressed="false">Sí</button></div></div>
+    </div>
+    <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--an)"></i>Señal x(t)</span><span class="chip">dos periodos</span></div>
+      <canvas id="c5w" width="1000" height="260" role="img" aria-label="Señal en el tiempo"></canvas></div>
+    <div class="two">
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>Amplitud |Cₙ|</span></div>
+        <canvas id="c5a" width="900" height="300" role="img" aria-label="Espectro de amplitud"></canvas></div>
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--di)"></i>Fase ∠Cₙ</span><span class="chip">solo donde |Cₙ| ≠ 0</span></div>
+        <canvas id="c5p" width="900" height="300" role="img" aria-label="Espectro de fase"></canvas></div>
+    </div>
+    <div class="readout">
+      <div><span>x(t) es…</span><b id="r5sym"></b></div>
+      <div><span>Los Cₙ con n ≥ 1 son…</span><b id="r5c"></b></div>
+      <div><span>Valor medio C₀ = a₀</span><b id="r5dc"></b></div>
+    </div>
+    <div class="predict" data-correct="b" id="p5a">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">Retrasas la señal un tiempo t₀ (sin cambiar su forma). ¿Qué barras cambian?</p>
+      <div class="opts">
+        <label><input type="radio" name="p5a" value="a"> Las dos gráficas: amplitud y fase.</label>
+        <label><input type="radio" name="p5a" value="b"> Solo la fase: cada Cₙ se multiplica por e^(−j2πn f₀ t₀).</label>
+        <label><input type="radio" name="p5a" value="c"> Ninguna.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>Retrasar solo gira cada fasor un ángulo proporcional a n: |Cₙ| no varía y la fase baja 2π·n·f₀·t₀. Mueve t₀ y mira cómo se inclina el espectro de fase mientras el de amplitud no se mueve.</p>
+    </div>
+    <div class="predict" data-correct="c" id="p5b">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">La señal es real e impar (por ejemplo, el diente de sierra sin retardo ni continua). ¿Cómo son sus Cₙ?</p>
+      <div class="opts">
+        <label><input type="radio" name="p5b" value="a"> Reales y pares.</label>
+        <label><input type="radio" name="p5b" value="b"> Todos nulos.</label>
+        <label><input type="radio" name="p5b" value="c"> Imaginarios puros e impares: C₋ₙ = −Cₙ.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>Si es impar, aₙ = 0 y Cₙ = −j·bₙ, que es imaginario puro; además C₋ₙ = −Cₙ. Con la cuadrada par pasa lo contrario: bₙ = 0 y los Cₙ son reales. Compruébalo en las lecturas de abajo.</p>
+    </div>
+    <div class="la"><svg class="la-av" aria-hidden="true"><use href="#la"/></svg><p><b>El La dice:</b> dos idiomas, misma nota: la serie trigonométrica y la exponencial dicen lo mismo (a₀ = C₀, aₙ = Re{Cₙ}, bₙ = −Im{Cₙ}).</p></div>
+  </section>
+
+  <!-- ===== 6 ===== -->
+  <section class="lab" id="s6" aria-labelledby="h6b">
+    <div><span class="parte">Parte 6</span><h2 id="h6b">Tren de pulsos y ancho de banda</h2>
+      <p class="lead">Un tren de pulsos de altura A y anchura τ, repetido cada T₀, es la señal digital más sencilla. Sus coeficientes son Cₙ = (Aτ/T₀)·Sa(πnτ/T₀), con Sa(x) = sen x / x (la función de muestreo). Aquí T₀ = 1 ms y A = 1.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><label for="tau6">Anchura del pulso τ/T₀ <output id="otau6">1/4</output></label>
+        <input id="tau6" type="range" min="0" max="5" step="1" value="1"></div>
+      <div class="field"><label for="N6">Armónicos incluidos |n| ≤ N <output id="oN6">1</output></label>
+        <input id="N6" type="range" min="0" max="20" step="1" value="1"></div>
+    </div>
+    <div class="readout">
+      <div><span>Primer cero del espectro</span><b id="r6z"></b></div>
+      <div><span>Ancho de banda aproximado 1/τ</span><b id="r6bw"></b></div>
+      <div><span>Potencia total P = A²τ/T₀</span><b id="r6p"></b></div>
+      <div><span>Potencia en |n| ≤ N (Parseval)</span><b id="r6pct"></b></div>
+    </div>
+    <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--an)"></i>Tren de pulsos x(t)</span><span class="chip">T₀ = 1 ms</span></div>
+      <canvas id="c6w" width="1000" height="220" role="img" aria-label="Tren de pulsos"></canvas></div>
+    <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>Amplitud |Cₙ| y su envolvente Sa</span><span class="chip">incluidos en color</span></div>
+      <canvas id="c6s" width="1000" height="340" role="img" aria-label="Espectro del tren de pulsos con su envolvente"></canvas></div>
+    <p class="note">Cada armónico aporta su potencia |Cₙ|², sumando las parejas n y −n. Con τ/T₀ = 1/4, los armónicos pares múltiplos de 4 se anulan (el primer cero cae en n = T₀/τ = 4), y con τ/T₀ = 1/2 se anulan todos los pares.</p>
+    <div class="predict" data-correct="b" id="p6">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">Con T₀ fijo, haces el pulso la mitad de ancho (τ → τ/2), por ejemplo para enviar más bits por segundo. ¿Qué le pasa al espectro?</p>
+      <div class="opts">
+        <label><input type="radio" name="p6" value="a"> Se estrecha: hace falta menos ancho de banda.</label>
+        <label><input type="radio" name="p6" value="b"> Se ensancha: el primer cero se aleja al doble y las barras bajan.</label>
+        <label><input type="radio" name="p6" value="c"> No cambia, solo cambia la amplitud.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>El primer cero está en n = T₀/τ: con la mitad de τ pasa al doble de lejos. Pulsos más estrechos exigen más ancho de banda (≈ 1/τ), y la potencia total A²τ/T₀ también baja a la mitad.</p>
+    </div>
+  </section>
+
+  <!-- ===== 7 ===== -->
+  <section class="lab" id="s7" aria-labelledby="h7b">
+    <div><span class="parte">Parte 7</span><h2 id="h7b">¿Qué espectro es?</h2>
+      <p class="lead">Ocho preguntas para reconocer señales por su espectro y aplicar las propiedades. Al contestar ves la explicación.</p></div>
+    <div class="game">
+      <div class="gl">
+        <div class="prog"><span id="gprog">Pregunta 1 de 8</span><span id="gscore">Aciertos: 0</span></div>
+        <div class="bar"><i id="gbar"></i></div>
+        <div class="q-card" id="gq"></div>
+        <canvas id="gcan" width="900" height="300" role="img" aria-label="Figura de la pregunta"></canvas>
+      </div>
+      <div class="gr">
+        <div class="answers" id="gans"></div>
+        <p class="fb" id="gfb" hidden></p>
+        <p class="expl" id="gex" hidden></p>
+        <div class="row" style="display:flex;gap:10px"><button type="button" class="btn primary" id="gnext" hidden>Siguiente</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 8 ===== -->
+  <section class="lab" id="s8" aria-labelledby="h8b">
+    <div><span class="parte">Parte 8</span><h2 id="h8b">Un adelanto</h2>
+      <p class="lead">Un último experimento, sin preguntas. Hasta ahora todas las señales se repetían. ¿Y si no se repiten?</p></div>
+    <div class="teaser">
+      <span class="tg">Continuará…</span>
+      <h3>¿Y si la señal no es periódica?</h3>
+      <div class="ctrlbar">
+        <div class="field"><label for="T8">Periodo T₀ del tren de pulsos (pulso de 1 ms) <output id="oT8">2 ms</output></label>
+          <input id="T8" type="range" min="0" max="5" step="1" value="0"></div>
+      </div>
+      <div class="readout">
+        <div><span>Separación entre barras f₀ = 1/T₀</span><b id="r8f"></b></div>
+        <div><span>Barras entre −4 y 4 kHz</span><b id="r8n"></b></div>
+      </div>
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--an)"></i>Señal x(t)</span><span class="chip">ventana de 64 ms</span></div>
+        <canvas id="c8w" width="1000" height="200" role="img" aria-label="Tren de pulsos cada vez más separados"></canvas></div>
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>T₀·|Cₙ| en cada frecuencia n·f₀</span><span class="chip">el pulso no cambia</span></div>
+        <canvas id="c8s" width="1000" height="300" role="img" aria-label="Barras que se juntan formando una curva continua"></canvas></div>
+      <p class="note">Al hacer T₀ cada vez mayor, las barras (separadas f₀ = 1/T₀) se juntan hasta dibujar una curva continua. Si T₀ → ∞, el pulso queda solo y su espectro es continuo. Ese es el tema siguiente: la <b>Transformada de Fourier</b>.</p>
+      <div class="la"><svg class="la-av" aria-hidden="true"><use href="#la"/></svg><p><b>El La dice:</b> ¡nos vemos en la Transformada de Fourier!</p></div>
+    </div>
+  </section>
+
+  <footer>© 2026 Irene Fondón García · CC BY-NC-SA 4.0 · Producción asistida por IA (Claude, Anthropic). Todas las señales se generan en el navegador. Notación: f₀ = 1/T₀ (hercios); trigonométrica x(t) = a₀ + 2 Σ [aₙ cos(2πn f₀ t) + bₙ sen(2πn f₀ t)]; exponencial x(t) = Σ Cₙ e^(j2πn f₀ t), con Cₙ = aₙ − j·bₙ, C₋ₙ = Cₙ*, C₀ = a₀.</footer>
+</div>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt=(v,d=0)=>v.toLocaleString('es-ES',{maximumFractionDigits:d,minimumFractionDigits:d});
+const fm=(v,d=2)=>v.toLocaleString('es-ES',{maximumFractionDigits:d});
+const TAU=2*Math.PI, PI=Math.PI, MONO='"IBM Plex Mono", "Courier New", monospace';
+const MINUS=s=>String(s).replace(/-/g,'−');
+const SUBD='₀₁₂₃₄₅₆₇₈₉';
+const sub=n=>String(n).split('').map(d=>d==='-'?'₋':SUBD[+d]).join('');
+const Sa=x=>Math.abs(x)<1e-12?1:Math.sin(x)/x;
+function seg(id,cb){const g=$(id);g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));cb(b.dataset.v);});}
+function geom(c){const r=c.clientWidth||c.width;const k=Math.max(1,c.width/r);const u=11.5*k;return{W:c.width,H:c.height,k,u,pl:3.4*u,pr:1.2*u,pt:1.2*u,pb:2.6*u};}
+
+/* ---------- predicciones ---------- */
+function initPredict(card,onDone){
+  card.querySelectorAll('input[type=radio]').forEach(r=>{r.id=card.id+'-'+r.value;});
+  const fb=card.querySelector('.fb'),ex=card.querySelector('.expl'),btn=card.querySelector('.chk');
+  btn.addEventListener('click',()=>{
+    const sel=card.querySelector('input:checked');
+    if(!sel){fb.hidden=false;fb.className='fb no';fb.textContent='Elige una opción antes de comprobar.';return;}
+    const ok=sel.value===card.dataset.correct;
+    card.querySelectorAll('.opts label').forEach(l=>{l.classList.remove('right','wrong');const v=l.querySelector('input').value;if(v===card.dataset.correct)l.classList.add('right');else if(v===sel.value)l.classList.add('wrong');});
+    fb.hidden=false;fb.className='fb '+(ok?'ok':'no');fb.textContent=ok?'Correcto.':'No exactamente. Lee la explicación.';
+    ex.hidden=false;
+    if(onDone)onDone(ok);
+  });
+}
+document.querySelectorAll('.predict[data-correct]').forEach(c=>initPredict(c));
+
+/* ---------- audio ---------- */
+let actx=null,node=null;
+function stopSound(){if(node){try{node.stop();}catch(e){}node=null;}}
+function playBuf(buf,rate){
+  try{
+    if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==='suspended')actx.resume();
+    stopSound();
+    const ab=actx.createBuffer(1,buf.length,rate);ab.copyToChannel(buf,0);
+    node=actx.createBufferSource();node.buffer=ab;
+    const gn=actx.createGain();gn.gain.value=0.5;node.connect(gn).connect(actx.destination);node.start();
+  }catch(e){}
+}
+function fade(x,ms,SR){const n=Math.round(ms/1000*SR);for(let i=0;i<n&&i<x.length;i++){const w=i/n;x[i]*=w;x[x.length-1-i]*=w;}return x;}
+function normalize(y,peak){let m=0;for(let i=0;i<y.length;i++)m=Math.max(m,Math.abs(y[i]));if(m>0)for(let i=0;i<y.length;i++)y[i]*=peak/m;return y;}
+document.querySelectorAll('.stopbtn').forEach(b=>b.addEventListener('click',stopSound));
+
+/* ---------- dibujo ---------- */
+function plotFrame(c,x0,x1,y0,y1,xt,yt,box){
+  const g=c.getContext('2d'),G=geom(c),{W,H,k,u,pl,pr}=G;
+  const top=box?box[0]:G.pt,bot=box?box[1]:H-G.pb;
+  const X=t=>pl+(t-x0)/(x1-x0)*(W-pl-pr),Y=v=>top+(y1-v)/(y1-y0)*(bot-top);
+  if(!box)g.clearRect(0,0,W,H);
+  g.font=u+'px '+MONO;g.lineWidth=k;g.setLineDash([]);
+  g.strokeStyle=css('--grid');
+  yt.forEach(([v])=>{g.beginPath();g.moveTo(pl,Y(v));g.lineTo(W-pr,Y(v));g.stroke();});
+  xt.forEach(([v])=>{g.beginPath();g.moveTo(X(v),top);g.lineTo(X(v),bot);g.stroke();});
+  if(y0<0&&y1>0){g.strokeStyle=css('--line');g.lineWidth=1.5*k;g.beginPath();g.moveTo(pl,Y(0));g.lineTo(W-pr,Y(0));g.stroke();}
+  g.fillStyle=css('--muted');g.textAlign='right';g.textBaseline='middle';
+  yt.forEach(([v,l])=>g.fillText(l,pl-.5*u,Y(v)));
+  g.textAlign='center';g.textBaseline='top';
+  xt.forEach(([v,l])=>g.fillText(l,X(v),bot+.5*u));
+  g.textBaseline='alphabetic';
+  return {g,G,X,Y,top,bot,k,u,W,H,pl,pr};
+}
+function clipBox(P){const {g,pl,W,pr,top,bot}=P;g.save();g.beginPath();g.rect(pl,top-2,W-pl-pr,bot-top+4);g.clip();}
+function curve(P,f,x0,x1,n,color,w){
+  const {g,X,Y,k}=P;clipBox(P);g.beginPath();
+  for(let i=0;i<=n;i++){const t=x0+(x1-x0)*i/n;const px=X(t),py=Y(f(t));i?g.lineTo(px,py):g.moveTo(px,py);}
+  g.strokeStyle=color;g.lineWidth=w*k;g.lineJoin='round';g.stroke();g.restore();
+}
+function stems(P,items,color,w,dot){
+  const {g,X,Y,k,u}=P;g.strokeStyle=color;g.fillStyle=color;g.lineWidth=w*k;
+  items.forEach(([x,y,col])=>{if(col){g.strokeStyle=col;g.fillStyle=col;}g.beginPath();g.moveTo(X(x),Y(0));g.lineTo(X(x),Y(y));g.stroke();if(dot){g.beginPath();g.arc(X(x),Y(y),.32*u,0,TAU);g.fill();}});
+}
+function bars(P,items,bw){
+  const {g,X,Y}=P;items.forEach(([x,y,col])=>{g.fillStyle=col;const x0=X(x)-bw/2;const y0=Y(0),y1=Y(y);g.fillRect(x0,Math.min(y0,y1),bw,Math.abs(y1-y0)||1);});
+}
+function label(P,txt,x,y,color,al){const {g,u}=P;g.font=u+'px '+MONO;g.fillStyle=color||css('--soft');g.textAlign=al||'left';g.textBaseline='alphabetic';g.fillText(txt,x,y);}
+
+/* ---------- señales periódicas (T₀ = 1, tiempo en periodos) ---------- */
+const NM=60;
+function mk(f,P,jump,Cp){
+  const re=[],im=[];for(let n=0;n<=NM;n++){const c=Cp(n);re.push(c[0]);im.push(c[1]);}
+  return{f,P,jump,Cp,re,im};
+}
+const SIGS={
+  cuad:mk(t=>Math.cos(TAU*t)>=0?1:-1,1,2,n=>(n===0||n%2===0)?[0,0]:[2*(((n-1)/2)%2?-1:1)/(PI*n),0]),
+  sierra:mk(t=>{const u=t-Math.round(t);return 2*u;},1/3,2,n=>n===0?[0,0]:[0,(n%2?-1:1)/(PI*n)]),
+  trian:mk(t=>{const u=t-Math.round(t);return 1-4*Math.abs(u);},1/3,0,n=>(n===0||n%2===0)?[0,0]:[4/(PI*PI*n*n),0]),
+  pulsos:mk(t=>{const u=t-Math.round(t);return Math.abs(u)<1/8?1:0;},1/4,1,n=>[0.25*Sa(PI*n/4),0])
+};
+function Cn(s,n){const a=Math.abs(n),c=a<=NM?[s.re[a],s.im[a]]:s.Cp(a);return n<0?[c[0],c[1]?-c[1]:0]:[c[0],c[1]];}
+function Spart(s,N,t){let v=s.re[0];for(let n=1;n<=N;n++){const a=TAU*n*t;v+=2*(s.re[n]*Math.cos(a)-s.im[n]*Math.sin(a));}return v;}
+const cstr=(re,im,d=3)=>{const r=Math.abs(re)<5e-4?0:re,i=Math.abs(im)<5e-4?0:im;return MINUS(fm(r,d))+(i<0?' − j·':' + j·')+fm(Math.abs(i),d);};
+
+/* ====================== PARTE 1: armónicos ====================== */
+let f0=110;const W1=[1,0,0,0,0,0,0,0];const NH=8;
+(function(){
+  const box=$('hsl');
+  for(let i=1;i<=NH;i++){
+    const d=document.createElement('div');d.className='field';
+    d.innerHTML='<label for="h'+i+'"><span id="hl'+i+'">n = '+i+'</span><output id="ho'+i+'">'+fm(W1[i-1],2)+'</output></label><input id="h'+i+'" type="range" min="0" max="1" step="0.05" value="'+W1[i-1]+'">';
+    box.appendChild(d);
+    d.querySelector('input').addEventListener('input',e=>{W1[i-1]=+e.target.value;$('preset').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false'));update1();});
+  }
+})();
+function setW(arr){for(let i=0;i<NH;i++){W1[i]=arr[i]||0;$('h'+(i+1)).value=W1[i];}}
+function update1(){
+  for(let i=1;i<=NH;i++){$('hl'+(i)).textContent='n='+i+' · '+fmt(i*f0)+' Hz';$('ho'+i).textContent=fm(W1[i-1],2);}
+  const T=1/f0,act=W1.filter(w=>w>0.01).length;
+  $('r1T').textContent=fm(T*1000,2)+' ms';$('r1f').textContent=fmt(f0)+' Hz';$('r1n').textContent=String(act);
+  const S=W1.reduce((a,b)=>a+b,0),ym=Math.max(1,Math.ceil(S*2)/2);
+  let P=plotFrame($('c1w'),0,2,-ym,ym,[[0,'0'],[1,fm(T*1000,2)+' ms'],[2,fm(2*T*1000,2)+' ms']],[[-ym,MINUS(fm(-ym,1))],[0,'0'],[ym,fm(ym,1)]]);
+  const f=t=>W1.reduce((a,w,i)=>a+w*Math.sin(TAU*(i+1)*t),0);
+  W1.forEach((w,i)=>{if(w>0.01)curve(P,t=>w*Math.sin(TAU*(i+1)*t),0,2,600,css('--mu'),.9);});
+  curve(P,f,0,2,900,css('--an'),2.6);
+  P=plotFrame($('c1s'),0,NH+1,0,1.05,[...Array(NH).keys()].map(i=>[i+1,String(i+1)]),[[0,'0'],[.5,'0,5'],[1,'1']]);
+  const bw=Math.max(6,P.u*1.5);
+  bars(P,W1.map((w,i)=>[i+1,w,css('--mu')]),bw);
+  label(P,'n·f₀ (Hz):  '+W1.map((_,i)=>fmt((i+1)*f0)).join('   '),P.pl,P.H-.3*P.u,css('--muted'));
+}
+seg('f0sel',v=>{f0=+v;update1();});
+seg('preset',v=>{
+  if(v==='solo')setW([1]);
+  else if(v==='cuerda')setW([1,1/2,1/3,1/4,1/5,1/6,1/7,1/8].map(x=>Math.round(x*20)/20));
+  else if(v==='impares')setW([1,0,1/3,0,1/5,0,1/7,0].map(x=>Math.round(x*20)/20));
+  else setW([0,1,1]);
+  update1();
+});
+$('p1play').addEventListener('click',()=>{
+  const SR=48000,y=new Float32Array(Math.round(SR*1.2));
+  if(!W1.some(w=>w>0.01))return;
+  for(let i=0;i<y.length;i++){let a=0;for(let n=0;n<NH;n++)if(W1[n]>0)a+=W1[n]*Math.sin(TAU*(n+1)*f0*i/SR);y[i]=a;}
+  playBuf(fade(normalize(y,0.8),20,SR),SR);
+});
+
+/* ====================== PARTE 2: reconstruir ====================== */
+let sig2='cuad';
+function update2(){
+  const s=SIGS[sig2],N=+$('N2').value;$('oN2').textContent=String(N);
+  const ym=sig2==='sierra'?1.5:1.5;
+  let P=plotFrame($('c2w'),-1,1,-ym,ym,[[-1,'−T₀'],[-.5,''],[0,'0'],[.5,''],[1,'T₀']],[[-1,'−1'],[0,'0'],[1,'1']]);
+  curve(P,s.f,-1,1,1600,css('--ghost'),2.2);
+  curve(P,t=>Spart(s,N,t),-1,1,1200,css('--an'),2.6);
+  // lecturas
+  let pk=-1e9;for(let i=0;i<4000;i++){const v=Spart(s,N,i/4000);if(v>pk)pk=v;}
+  $('r2pk').textContent=fm(pk,3);
+  if(s.jump>0){const o=(pk-1)/s.jump*100;$('r2gb').textContent=o>0.05?fm(o,1)+' %':'sin pico (aún)';}else $('r2gb').textContent='— (no hay salto)';
+  let e=s.P-(s.re[0]*s.re[0]);for(let n=1;n<=N;n++)e-=2*(s.re[n]*s.re[n]+s.im[n]*s.im[n]);
+  const pr=Math.max(0,e)/s.P*100;$('r2er').textContent=pr<0.005?'< 0,01 %':fm(pr,2)+' %';
+  // barras |Cn|
+  const mag=n=>Math.hypot(s.re[n],s.im[n]);let mx=0;for(let n=0;n<=49;n++)mx=Math.max(mx,mag(n));mx=Math.max(mx,0.05)*1.1;
+  P=plotFrame($('c2b'),-1,50,0,mx,[0,10,20,30,40,49].map(n=>[n,String(n)]),[[0,'0'],[mx/1.1,fm(mx/1.1,2)]]);
+  bars(P,[...Array(50).keys()].map(n=>[n,mag(n),n<=N?css('--mu'):css('--ghost')]),Math.max(3,P.u*.7));
+}
+seg('sig2',v=>{sig2=v;update2();});
+$('N2').addEventListener('input',update2);
+$('p2play').addEventListener('click',()=>{
+  const s=SIGS[sig2],N=+$('N2').value,SR=48000,F=220,y=new Float32Array(Math.round(SR*1.2));
+  for(let i=0;i<y.length;i++){let a=0;const t=F*i/SR;for(let n=1;n<=N;n++)a+=2*(s.re[n]*Math.cos(TAU*n*t)-s.im[n]*Math.sin(TAU*n*t));y[i]=a;}
+  playBuf(fade(normalize(y,0.8),20,SR),SR);
+});
+
+/* ====================== PARTE 3: coeficientes ====================== */
+let sig3='cuad',fn3='cos';
+const F3={
+  cuad:{f:SIGS.cuad.f,m:1},sierra:{f:SIGS.sierra.f,m:1},
+  ej1:{f:t=>3+2*Math.cos(TAU*t)+4*Math.sin(TAU*3*t),m:9}
+};
+function update3(){
+  const c=$('c3'),g=c.getContext('2d'),G=geom(c),{W,H,k,u}=G;
+  const n=+$('n3').value;$('on3').textContent=String(n);
+  const d=F3[sig3],f=d.f,h=t=>fn3==='cos'?Math.cos(TAU*n*t):Math.sin(TAU*n*t);
+  const NS=4000;let avg=0,pm=0,xm=0;
+  for(let i=0;i<NS;i++){const t=(i+.5)/NS-.5,x=f(t),p=x*h(t);avg+=p;pm=Math.max(pm,Math.abs(p));xm=Math.max(xm,Math.abs(x));}
+  avg/=NS;
+  const xtk=[[-.5,'−T₀/2'],[-.25,''],[0,'0'],[.25,''],[.5,'T₀/2']];
+  g.clearRect(0,0,W,H);
+  const ym=Math.ceil(xm*1.1);
+  const top1=[G.pt,.45*H-1.2*u];
+  let P=plotFrame(c,-.5,.5,-ym,ym,[[-.5,''],[-.25,''],[0,''],[.25,''],[.5,'']],[[-ym,MINUS(String(-ym))],[0,'0'],[ym,String(ym)]],top1);
+  curve(P,f,-.5,.5,1200,css('--an'),2.6);
+  curve(P,h,-.5,.5,1200,css('--mu'),2);
+  label(P,'x(t)',P.pl+.5*u,top1[0]+1.2*u,css('--an'));
+  label(P,(fn3==='cos'?'cos':'sen')+'(2π·'+n+'·f₀·t)',P.pl+4.2*u,top1[0]+1.2*u,css('--mu'));
+  const pmx=Math.max(pm*1.15,0.2);
+  const box2=[.53*H,H-G.pb];
+  P=plotFrame(c,-.5,.5,-pmx,pmx,xtk,[[-pmx,MINUS(fm(-pmx,1))],[0,'0'],[pmx,fm(pmx,1)]],box2);
+  clipBox(P);
+  const NR=500,X=P.X,Y=P.Y;
+  for(let i=0;i<NR;i++){const t0=-.5+i/NR,t1=-.5+(i+1)/NR,tm=(t0+t1)/2,p=f(tm)*h(tm);g.fillStyle=p>=0?css('--cu'):css('--bad');g.globalAlpha=.45;const y0=Y(0),y1=Y(p);g.fillRect(X(t0),Math.min(y0,y1),X(t1)-X(t0)+1,Math.abs(y1-y0));}
+  g.globalAlpha=1;g.restore();
+  curve(P,t=>f(t)*h(t),-.5,.5,1200,css('--ink'),1.8);
+  g.setLineDash([6*k,4*k]);g.strokeStyle=css('--ink');g.lineWidth=1.6*k;g.beginPath();g.moveTo(P.pl,Y(avg));g.lineTo(W-G.pr,Y(avg));g.stroke();g.setLineDash([]);
+  label(P,'producto x(t)·armónico',P.pl+.5*u,box2[0]+1.2*u,css('--ink'));
+  label(P,'media = '+MINUS(fm(avg,3)),W-G.pr-.5*u,Math.max(box2[0]+2.4*u,Y(avg)-.6*u),css('--ink'),'right');
+  // lecturas
+  const nm=fn3==='cos'?'a'+sub(n):'b'+sub(n);
+  $('r3avg').textContent=MINUS(fm(Math.abs(avg)<5e-4?0:avg,3));
+  $('r3name').textContent=(fn3==='sen'&&n===0)?'b₀ (no existe, sen 0 = 0)':nm;
+  $('r3msg').textContent=(fn3==='sen'&&n===0)?'El seno de n = 0 vale 0: no hay coeficiente.':(Math.abs(avg)<0.005?'≈ 0: x(t) no contiene este armónico.':'≠ 0: x(t) contiene este armónico.');
+}
+seg('sig3',v=>{sig3=v;update3();});
+seg('fn3',v=>{fn3=v;update3();});
+$('n3').addEventListener('input',update3);
+
+/* ====================== PARTE 4: fasores ====================== */
+let sig4='cuad',run4=false,last4=0;
+function chain(s,N,t){
+  const pts=[[0,0]];let z=[s.re[0],s.im[0]];pts.push(z.slice());const rad=[Math.hypot(s.re[0],s.im[0])];const col=['c'];
+  for(let n=1;n<=N;n++){
+    const a=TAU*n*t,c=Math.cos(a),sn=Math.sin(a);
+    const cr=s.re[n],ci=s.im[n];
+    const p=[cr*c-ci*sn,cr*sn+ci*c];
+    z=[z[0]+p[0],z[1]+p[1]];pts.push(z.slice());rad.push(Math.hypot(cr,ci));col.push('p');
+    const q=[cr*c-ci*sn,-(cr*sn+ci*c)];  // conj(C_n)·e^(-jθ) = conj(C_n e^(jθ))
+    z=[z[0]+q[0],z[1]+q[1]];pts.push(z.slice());rad.push(Math.hypot(cr,ci));col.push('m');
+  }
+  return{pts,rad,col};
+}
+function update4(){
+  const s=SIGS[sig4],N=+$('N4').value,tau=+$('t4').value/1000;
+  $('oN4').textContent=String(N);$('ot4').textContent=fm(tau,2)+' T₀';
+  const c=$('c4'),g=c.getContext('2d'),G=geom(c),{W,H,k,u}=G;
+  g.clearRect(0,0,W,H);g.font=u+'px '+MONO;
+  const cx=.21*W,cy=H/2;
+  let Rv=.3,Rh=.3;
+  for(let i=0;i<=40;i++){const ch=chain(s,N,i/40);ch.pts.forEach(p=>{Rv=Math.max(Rv,Math.abs(p[0]));Rh=Math.max(Rh,Math.abs(p[1]));});}
+  const sc=Math.min((H/2-1.8*u)/Rv,(.21*W-1.4*u)/Rh);
+  const SX=z=>cx-sc*z[1],SY=z=>cy-sc*z[0];
+  // ejes
+  g.strokeStyle=css('--line');g.lineWidth=1.5*k;
+  g.beginPath();g.moveTo(cx,.8*u);g.lineTo(cx,H-.8*u);g.moveTo(.02*W+u,cy);g.lineTo(.42*W,cy);g.stroke();
+  g.fillStyle=css('--muted');g.textAlign='left';g.textBaseline='top';g.fillText('Re',cx+.5*u,.4*u);
+  g.textAlign='left';g.textBaseline='bottom';g.fillText('Im',.02*W+u,cy-.4*u);
+  // zona de la señal
+  const x0=.47*W,x1=W-G.pr;
+  const TX=t=>x0+t*(x1-x0);
+  g.strokeStyle=css('--grid');g.lineWidth=k;
+  [0,.5,1].forEach(v=>{g.beginPath();g.moveTo(TX(v),.8*u);g.lineTo(TX(v),H-1.8*u);g.stroke();});
+  g.strokeStyle=css('--line');g.lineWidth=1.5*k;g.beginPath();g.moveTo(x0,cy);g.lineTo(x1,cy);g.stroke();
+  g.fillStyle=css('--muted');g.textAlign='center';g.textBaseline='top';
+  [[0,'0'],[.5,'T₀/2'],[1,'T₀']].forEach(([v,l])=>g.fillText(l,TX(v),H-1.6*u));
+  g.textAlign='left';g.textBaseline='alphabetic';g.fillText('x(t) y suma de los N primeros armónicos',x0,1.2*u);
+  // señal
+  g.save();g.beginPath();g.rect(x0-2,.8*u,x1-x0+4,H-2.6*u);g.clip();
+  g.beginPath();for(let i=0;i<=600;i++){const t=i/600,py=cy-sc*s.f(t),px=TX(t);i?g.lineTo(px,py):g.moveTo(px,py);}g.strokeStyle=css('--ghost');g.lineWidth=2*k;g.stroke();
+  g.beginPath();for(let i=0;i<=600;i++){const t=i/600,py=cy-sc*Spart(s,N,t),px=TX(t);i?g.lineTo(px,py):g.moveTo(px,py);}g.strokeStyle=css('--an');g.lineWidth=2.4*k;g.stroke();
+  g.restore();
+  // cadena de fasores
+  const ch=chain(s,N,tau);
+  for(let i=1;i<ch.pts.length;i++){
+    const a=ch.pts[i-1],b=ch.pts[i],col=ch.col[i-1]==='c'?css('--ink'):ch.col[i-1]==='p'?css('--an'):css('--mu');
+    if(ch.col[i-1]!=='c'&&ch.rad[i-1]*sc>2){g.strokeStyle=col;g.globalAlpha=.28;g.lineWidth=k;g.beginPath();g.arc(SX(a),SY(a),ch.rad[i-1]*sc,0,TAU);g.stroke();g.globalAlpha=1;}
+    g.strokeStyle=col;g.lineWidth=2.2*k;g.beginPath();g.moveTo(SX(a),SY(a));g.lineTo(SX(b),SY(b));g.stroke();
+    const dx=SX(b)-SX(a),dy=SY(b)-SY(a),L=Math.hypot(dx,dy);
+    if(L>.9*u){const ux=dx/L,uy=dy/L,h=.55*u;g.fillStyle=col;g.beginPath();g.moveTo(SX(b),SY(b));g.lineTo(SX(b)-h*ux+.3*h*uy,SY(b)-h*uy-.3*h*ux);g.lineTo(SX(b)-h*ux-.3*h*uy,SY(b)-h*uy+.3*h*ux);g.closePath();g.fill();}
+  }
+  const tip=ch.pts[ch.pts.length-1];
+  g.setLineDash([5*k,4*k]);g.strokeStyle=css('--ink');g.lineWidth=k;g.beginPath();g.moveTo(SX(tip),SY(tip));g.lineTo(TX(tau),SY(tip));g.stroke();g.setLineDash([]);
+  g.fillStyle=css('--ink');g.beginPath();g.arc(SX(tip),SY(tip),.4*u,0,TAU);g.fill();
+  g.beginPath();g.arc(TX(tau),SY(tip),.4*u,0,TAU);g.fill();
+  // tabla
+  let h='<tr><th>n</th>',r1='<tr><th>aₙ</th>',r2='<tr><th>bₙ</th>',r3='<tr><th>Cₙ = aₙ − j·bₙ</th>',r4='<tr><th>|Cₙ|</th>';
+  for(let n=0;n<=6;n++){
+    const re=s.re[n],im=s.im[n],cl=n>=1&&n<=N?' class="sel"':(n===0?' class="sel"':'');
+    h+='<th'+cl+' style="text-align:right">'+n+'</th>';r1+='<td'+cl+'>'+MINUS(fm(Math.abs(re)<5e-4?0:re,3))+'</td>';
+    const b=n===0?0:-im;r2+='<td'+cl+'>'+MINUS(fm(Math.abs(b)<5e-4?0:b,3))+'</td>';
+    r3+='<td'+cl+'>'+cstr(re,im)+'</td>';r4+='<td'+cl+'>'+fm(Math.hypot(re,im),3)+'</td>';
+  }
+  $('tb4').innerHTML=h+'</tr>'+r1+'</tr>'+r2+'</tr>'+r3+'</tr>'+r4+'</tr>';
+}
+seg('sig4',v=>{sig4=v;update4();});
+$('N4').addEventListener('input',update4);$('t4').addEventListener('input',update4);
+function loop4(now){
+  if(!run4)return;requestAnimationFrame(loop4);
+  const dt=Math.min(.1,(now-last4)/1000);last4=now;
+  let v=+$('t4').value+dt*100;if(v>1000)v-=1000;$('t4').value=v;update4();
+}
+$('play4').addEventListener('click',()=>{
+  run4=!run4;$('play4').setAttribute('aria-pressed',run4?'true':'false');$('play4').textContent=run4?'⏸ Parar':'▶ Girar';
+  if(run4){last4=performance.now();requestAnimationFrame(loop4);}
+});
+
+/* ====================== PARTE 5: espectro y simetrías ====================== */
+let sig5='cuad',rev5=false;
+function base5(n){ // C_n de la señal base
+  if(sig5==='cuad')return Cn(SIGS.cuad,n);
+  if(sig5==='sierra')return Cn(SIGS.sierra,n);
+  const a=Cn(SIGS.cuad,n),b=Cn(SIGS.sierra,n);return[a[0]+b[0],a[1]+b[1]];
+}
+function fbase5(t){return sig5==='cuad'?SIGS.cuad.f(t):sig5==='sierra'?SIGS.sierra.f(t):SIGS.cuad.f(t)+SIGS.sierra.f(t);}
+function Y5(n,t0,dc){
+  let z=base5(rev5?-n:n);
+  const a=-TAU*n*t0,c=Math.cos(a),s=Math.sin(a);
+  let re=z[0]*c-z[1]*s,im=z[0]*s+z[1]*c;
+  if(n===0)re+=dc;
+  return[Math.abs(re)<1e-9?0:re,Math.abs(im)<1e-9?0:im];
+}
+function update5(){
+  const t0=+$('t05').value/100,dc=+$('dc5').value;
+  $('ot05').textContent=fm(t0,2)+' T₀';$('odc5').textContent=String(dc);
+  const f=t=>fbase5(rev5?-(t-t0):(t-t0))+dc;
+  let P=plotFrame($('c5w'),-1,1,-6.5,6.5,[[-1,'−T₀'],[0,'0'],[1,'T₀']],[[-6,'−6'],[-3,'−3'],[0,'0'],[3,'3'],[6,'6']]);
+  curve(P,f,-1,1,1600,css('--an'),2.6);
+  const NN=8,ns=[];for(let n=-NN;n<=NN;n++)ns.push(n);
+  const Y=ns.map(n=>Y5(n,t0,dc));
+  let mx=0.6;Y.forEach(c=>mx=Math.max(mx,Math.hypot(c[0],c[1])));mx*=1.12;
+  const xt=ns.filter(n=>n%2===0).map(n=>[n,MINUS(String(n))]);
+  P=plotFrame($('c5a'),-NN-.8,NN+.8,0,mx,xt,[[0,'0'],[mx/1.12,fm(mx/1.12,2)]]);
+  bars(P,ns.map((n,i)=>[n,Math.hypot(Y[i][0],Y[i][1]),css('--mu')]),Math.max(5,P.u*1.1));
+  P=plotFrame($('c5p'),-NN-.8,NN+.8,-PI*1.1,PI*1.1,xt,[[-PI,'−π'],[-PI/2,'−π/2'],[0,'0'],[PI/2,'π/2'],[PI,'π']]);
+  const it=[];ns.forEach((n,i)=>{if(Math.hypot(Y[i][0],Y[i][1])>1e-3)it.push([n,Math.atan2(Y[i][1],Y[i][0])]);});
+  stems(P,it,css('--di'),1.6,true);
+  // lecturas
+  let ev=true,od=Math.abs(Y[NN][0])<1e-6,ar=true,ai=true;
+  for(let n=1;n<=25;n++){const c=Y5(n,t0,dc);if(Math.abs(c[1])>1e-6)ev=false;if(Math.abs(c[0])>1e-6)od=false;if(Math.abs(c[1])>1e-6)ar=false;if(Math.abs(c[0])>1e-6)ai=false;}
+  $('r5sym').textContent=ev?'par':od?'impar':'ni par ni impar';
+  $('r5c').textContent=ar?'reales':ai?'imaginarios puros':'complejos';
+  $('r5dc').textContent=MINUS(fm(Y[NN][0],2));
+}
+seg('sig5',v=>{sig5=v;update5();});
+seg('rev5',v=>{rev5=v==='1';update5();});
+$('t05').addEventListener('input',update5);$('dc5').addEventListener('input',update5);
+
+/* ====================== PARTE 6: tren de pulsos ====================== */
+const R6=[[1/2,'1/2'],[1/4,'1/4'],[1/5,'1/5'],[1/8,'1/8'],[1/10,'1/10'],[1/20,'1/20']];
+function update6(){
+  const [r,rl]=R6[+$('tau6').value],N=+$('N6').value;
+  $('otau6').textContent=rl;$('oN6').textContent=String(N);
+  const C=n=>r*Sa(PI*n*r);
+  const zero=Math.round(1/r);
+  $('r6z').textContent='n = '+zero;
+  $('r6bw').textContent='≈ '+fmt(1/r,0)+' kHz';
+  $('r6p').textContent=fm(r,3);
+  let sN=C(0)*C(0);for(let n=1;n<=N;n++)sN+=2*C(n)*C(n);
+  $('r6pct').textContent=fm(sN/r*100,1)+' %';
+  const f=t=>{const u=t-Math.round(t);return Math.abs(u)<r/2?1:0;};
+  const S=t=>{let v=C(0);for(let n=1;n<=N;n++)v+=2*C(n)*Math.cos(TAU*n*t);return v;};
+  let P=plotFrame($('c6w'),-1.5,1.5,-.35,1.35,[[-1,'−T₀'],[0,'0'],[1,'T₀']],[[0,'0'],[1,'1']]);
+  curve(P,f,-1.5,1.5,2400,css('--ghost'),2.2);
+  curve(P,S,-1.5,1.5,1500,css('--an'),2.4);
+  const NB=40,mx=r*1.12;
+  P=plotFrame($('c6s'),-.8,NB+.8,0,mx,[0,10,20,30,40].map(n=>[n,String(n)]),[[0,'0'],[r,fm(r,2)]]);
+  bars(P,[...Array(NB+1).keys()].map(n=>[n,Math.abs(C(n)),n<=N?css('--mu'):css('--ghost')]),Math.max(4,P.u*.8));
+  curve(P,x=>Math.abs(r*Sa(PI*r*x)),0,NB,800,css('--ink'),1.6);
+  const g=P.g;g.setLineDash([5*P.k,4*P.k]);g.strokeStyle=css('--bad');g.lineWidth=P.k*1.4;
+  for(let m=1;m*zero<=NB;m++){g.beginPath();g.moveTo(P.X(m*zero),P.Y(0));g.lineTo(P.X(m*zero),P.Y(mx*.82));g.stroke();}
+  g.setLineDash([]);
+  if(zero<=NB)label(P,'primer cero: n = '+zero,P.X(zero)+.5*P.u,P.Y(mx*.9),css('--bad'));
+}
+$('tau6').addEventListener('input',update6);$('N6').addEventListener('input',update6);
+
+/* ====================== PARTE 7: juego ====================== */
+function figBars(g,c,vals,labs,n0,hl){
+  const P=plotFrame(c,n0-.8,n0+vals.length-.2,0,1.2,vals.map((_,i)=>[n0+i,String(n0+i)]),[[0,'0'],[1,'1']]);
+  bars(P,vals.map((v,i)=>[n0+i,v,hl&&hl.includes(i)?css('--mu'):css('--an')]),Math.max(10,P.u*2));
+  vals.forEach((v,i)=>{if(labs[i])label(P,labs[i],P.X(n0+i),P.Y(v)-.5*P.u,css('--ink'),'center');});
+}
+const QS=[
+ {q:'Este espectro de amplitud solo tiene barras en n impar y decae como 1/n (1, 1/3, 1/5, 1/7…). ¿De qué señal es?',
+  fig:(g,c)=>figBars(g,c,[1,0,1/3,0,1/5,0,1/7,0,1/9],['1','','1/3','','1/5','','1/7','','1/9'],1),
+  o:['Onda cuadrada','Diente de sierra','Onda triangular','Tren de pulsos'],ok:0,
+  ex:'Los saltos hacen que los armónicos decaigan como 1/n, y la simetría de media onda deja solo los impares: es la cuadrada. La sierra también decae como 1/n pero tiene todos los armónicos (1, 1/2, 1/3…), y la triangular decae como 1/n².'},
+ {q:'x(t) es real y par (simétrica respecto a t = 0), como la de la figura. ¿Qué coeficientes se anulan?',
+  fig:(g,c)=>{const P=plotFrame(c,-1,1,-1.4,1.4,[[-1,'−T₀'],[0,'0'],[1,'T₀']],[[-1,'−1'],[0,'0'],[1,'1']]);curve(P,SIGS.trian.f,-1,1,800,css('--an'),2.6);},
+  o:['Todos los aₙ','Todos los bₙ','Los aₙ y bₙ con n par','Ninguno'],ok:1,
+  ex:'Par × seno (impar) = función impar, y su promedio en un periodo es 0. Por eso bₙ = 0 y los Cₙ son reales. Si x(t) fuera impar, serían los aₙ los que desaparecen.'},
+ {q:'Retrasas la señal un cuarto de periodo (t₀ = T₀/4). ¿Qué le pasa a la fase del primer armónico (∠C₁)?',
+  fig:(g,c)=>{const P=plotFrame(c,0,2,-1.4,1.4,[[0,'0'],[1,'T₀'],[2,'2T₀']],[[-1,'−1'],[0,'0'],[1,'1']]);curve(P,t=>Math.cos(TAU*t),0,2,600,css('--ghost'),2.2);curve(P,t=>Math.cos(TAU*(t-.25)),0,2,600,css('--an'),2.6);label(P,'gris: original · azul: retrasada T₀/4',P.pl+.5*P.u,P.top+1.2*P.u,css('--soft'));},
+  o:['No cambia','Baja 90° (−π/2)','Sube 90° (+π/2)','Baja 180°'],ok:1,
+  ex:'Cₙ se multiplica por e^(−j2πn·t₀/T₀). Con n = 1 y t₀ = T₀/4 queda e^(−jπ/2): la fase baja 90°. Para n = 2 bajaría 180°. Los módulos |Cₙ| no cambian.'},
+ {q:'A x(t) le sumas la constante 2 (la subes 2 unidades). ¿Qué barras del espectro cambian?',
+  fig:(g,c)=>{const P=plotFrame(c,0,2,-2.2,4.2,[[0,'0'],[1,'T₀'],[2,'2T₀']],[[0,'0'],[2,'2'],[4,'4']]);curve(P,t=>Math.cos(TAU*t),0,2,600,css('--ghost'),2.2);curve(P,t=>2+Math.cos(TAU*t),0,2,600,css('--an'),2.6);},
+  o:['Ninguna: una constante no tiene frecuencia','Todos los Cₙ','Solo C₀: aumenta en 2','Solo la fase'],ok:2,
+  ex:'Una constante es una «sinusoide» de frecuencia 0: solo afecta a C₀ = a₀ (el valor medio), que sube 2. El resto del espectro no se mueve.'},
+ {q:'x(t) = 1 + 2cos(2πf₀t) + 2sen(2πf₀t) tiene C₀ = 1 y |C₁| = |C₋₁| = √2 (figura). ¿Cuánto vale su potencia P = Σ|Cₙ|²?',
+  fig:(g,c)=>figBars(g,c,[Math.SQRT2/1.2,1/1.2,Math.SQRT2/1.2],['√2','1','√2'],-1),
+  o:['3','4','5','6'],ok:2,
+  ex:'P = 1² + (√2)² + (√2)² = 1 + 2 + 2 = 5. Comprobación en el tiempo: el valor cuadrático medio es 1² + 2²/2 + 2²/2 = 5.'},
+ {q:'En un tren de pulsos con T₀ fijo, el primer cero del espectro está en n = 4 (figura). ¿Cuánto vale τ/T₀?',
+  fig:(g,c)=>{const r=.25,P=plotFrame(c,-.8,12.8,0,.28,[0,4,8,12].map(n=>[n,String(n)]),[[0,'0'],[.25,'0,25']]);bars(P,[...Array(13).keys()].map(n=>[n,Math.abs(r*Sa(PI*n*r)),css('--an')]),Math.max(8,P.u*1.4));},
+  o:['1/2','1/4','1/8','4'],ok:1,
+  ex:'El primer cero está en n = T₀/τ. Si cae en n = 4, entonces τ/T₀ = 1/4. A menor τ el cero se aleja y hace falta más ancho de banda.'},
+ {q:'x(t) es real y C₃ = 2∠30° (módulo 2, fase 30°). ¿Cuánto vale C₋₃?',
+  fig:(g,c)=>{const {W,H,k,u}=geom(c),cx=W/2,cy=H/2,s=H*.36/2;g.clearRect(0,0,W,H);g.strokeStyle=css('--line');g.lineWidth=1.5*k;g.beginPath();g.moveTo(cx,.5*u);g.lineTo(cx,H-.5*u);g.moveTo(cx-W*.3,cy);g.lineTo(cx+W*.3,cy);g.stroke();const a=PI/6;g.strokeStyle=css('--an');g.lineWidth=3*k;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+2*s*Math.cos(a),cy-2*s*Math.sin(a));g.stroke();g.fillStyle=css('--an');g.beginPath();g.arc(cx+2*s*Math.cos(a),cy-2*s*Math.sin(a),.4*u,0,TAU);g.fill();g.font=u+'px '+MONO;g.fillStyle=css('--an');g.textAlign='left';g.fillText('C₃ = 2∠30°',cx+2*s*Math.cos(a)+.8*u,cy-2*s*Math.sin(a));g.fillStyle=css('--muted');g.fillText('Re',cx+W*.3-2*u,cy+1.4*u);g.fillText('Im',cx+.5*u,1.2*u);},
+  o:['2∠30°','2∠−30°','−2∠30°','1∠−30°'],ok:1,
+  ex:'Si x(t) es real, C₋ₙ = Cₙ*: mismo módulo y fase opuesta. C₋₃ = 2∠−30°.'},
+ {q:'Un espectro tiene C₃ = C₋₃ = 1 y todos los demás Cₙ son 0 (también C₀). ¿Qué señal es?',
+  fig:(g,c)=>{const P=plotFrame(c,-5.8,5.8,0,1.3,[-4,-2,0,2,4].map(n=>[n,MINUS(String(n))]),[[0,'0'],[1,'1']]);bars(P,[[-3,1,css('--an')],[3,1,css('--an')]],Math.max(10,P.u*2));},
+  o:['cos(2π·3f₀t)','2cos(2π·3f₀t)','2cos(2πf₀t/3)','sen(2π·3f₀t)'],ok:1,
+  ex:'C₃ e^(j2π3f₀t) + C₋₃ e^(−j2π3f₀t) = 2cos(2π·3f₀t). Cada pareja de fasores conjugados suma el doble de la parte real: por eso aparece el factor 2.'}
+];
+let gi=0,gScore=0,gDone=false;
+function gShow(){
+  const it=QS[gi];gDone=false;
+  $('gprog').textContent='Pregunta '+(gi+1)+' de '+QS.length;$('gscore').textContent='Aciertos: '+gScore;$('gbar').style.width=(gi/QS.length*100)+'%';
+  $('gq').innerHTML='<p></p>';$('gq').firstChild.textContent=it.q;
+  $('gcan').hidden=false;const c=$('gcan');c.getContext('2d').clearRect(0,0,c.width,c.height);it.fig(c.getContext('2d'),c);
+  const box=$('gans');box.innerHTML='';
+  it.o.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.dataset.i=i;b.textContent=t;b.addEventListener('click',()=>gAns(i));box.appendChild(b);});
+  $('gfb').hidden=true;$('gex').hidden=true;$('gnext').hidden=true;
+}
+function gAns(i){
+  if(gDone)return;gDone=true;const it=QS[gi],ok=i===it.ok;if(ok)gScore++;
+  [...$('gans').children].forEach((b,j)=>{b.disabled=true;if(j===it.ok)b.classList.add('right');else if(j===i)b.classList.add('wrong');});
+  $('gfb').hidden=false;$('gfb').className='fb '+(ok?'ok':'no');$('gfb').textContent=ok?'Correcto.':'No exactamente.';
+  $('gex').hidden=false;$('gex').textContent=it.ex;$('gscore').textContent='Aciertos: '+gScore;
+  $('gnext').hidden=false;$('gnext').textContent=gi===QS.length-1?'Ver resultado':'Siguiente';
+}
+$('gnext').addEventListener('click',()=>{
+  if(gi>=QS.length){gi=0;gScore=0;gShow();return;}
+  gi++;
+  if(gi<QS.length){gShow();return;}
+  $('gbar').style.width='100%';$('gcan').hidden=true;$('gans').innerHTML='';$('gfb').hidden=true;$('gex').hidden=true;
+  const n=gScore,tot=QS.length;
+  $('gq').innerHTML='<p></p>';$('gq').firstChild.textContent='Has acertado '+n+' de '+tot+'. '+(n===tot?'El La dice: ¡afinadísimo!':n>=6?'El La dice: casi perfecto; repasa la explicación de las que has fallado.':'El La dice: vuelve a las partes 3 a 5 y prueba otra vez; los armónicos se oyen mejor con práctica.');
+  $('gnext').textContent='Volver a empezar';gi=QS.length;$('gnext').hidden=false;
+});
+
+/* ====================== PARTE 8: adelanto ====================== */
+const T8L=[2,4,8,16,32,64];
+function update8(){
+  const T0=T8L[+$('T8').value];$('oT8').textContent=T0+' ms';
+  const f0k=1/T0,f0Hz=1000/T0;
+  $('r8f').textContent=fmt(f0Hz,f0Hz<100?1:0)+' Hz';
+  const nmax=Math.floor(4/f0k);$('r8n').textContent=String(2*nmax+1);
+  let P=plotFrame($('c8w'),-32,32,-.25,1.35,[-32,-16,0,16,32].map(v=>[v,v+' ms']),[[0,'0'],[1,'1']]);
+  const g=P.g;clipBox(P);g.fillStyle=css('--an');
+  for(let k=-33;k<=33;k++){const c=k*T0;if(Math.abs(c)>32.5)continue;const xa=P.X(c-.5),xb=P.X(c+.5);g.fillRect(xa,P.Y(1),Math.max(xb-xa,2),P.Y(0)-P.Y(1));}
+  g.restore();
+  P=plotFrame($('c8s'),-4,4,0,1.15,[-4,-3,-2,-1,0,1,2,3,4].map(v=>[v,MINUS(String(v))+(v===4?' kHz':'')]),[[0,'0'],[.5,'0,5'],[1,'1']]);
+  const it=[];for(let n=-nmax;n<=nmax;n++)it.push([n*f0k,Math.abs(Sa(PI*n*f0k))]);
+  stems(P,it,css('--mu'),Math.max(1,Math.min(3,60/(2*nmax+1))),it.length<80);
+  curve(P,f=>Math.abs(Sa(PI*f)),-4,4,800,css('--ink'),1.4);
+}
+$('T8').addEventListener('input',update8);
+
+/* ====================== general ====================== */
+function redrawAll(){update1();update2();update3();update4();update5();update6();if(gi<QS.length)QS[gi].fig&&(()=>{const c=$('gcan');if(!c.hidden){c.getContext('2d').clearRect(0,0,c.width,c.height);QS[gi].fig(c.getContext('2d'),c);}})();update8();}
+gShow();redrawAll();
+new MutationObserver(redrawAll).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redrawAll);}catch(e){}
+window.addEventListener('resize',()=>{clearTimeout(window.__rz);window.__rz=setTimeout(redrawAll,150);});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(redrawAll);
+})();
+</script>
+</body></html>
