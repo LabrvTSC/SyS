@@ -1,0 +1,975 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light}body{margin:0;font:14px sans-serif}[hidden]{display:none!important}</style><title>Muestreo y Nyquist</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Concepto: una sola página-guion en 9 partes. Cada tipo de señal tiene su color Y su forma de trazo (línea, escalera, palitos, palitos con niveles), para no depender solo del color. */
+:root{
+  --bg:#EEF0F3; --panel:#FFFFFF; --ink:#14213D; --soft:#4A5568; --muted:#6B7587; --line:#D9DDE4; --scope:#F7F8FA;
+  --an:#2a78d6;  /* analógica */
+  --mu:#d9591f;  /* muestreada */
+  --cu:#0e8a78;  /* cuantizada */
+  --di:#6a3fb5;  /* digital */
+  --ghost:#B8C2D0; --grid:#E3E7EE; --ok:#1c7c4a; --ok-bg:#E4F4EA; --bad:#b3341f; --bad-bg:#FDEEE7; --tip-bg:#EAF1FB;
+  --sans:'IBM Plex Sans','Segoe UI',Arial,sans-serif; --mono:'IBM Plex Mono','Courier New',monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1422; --panel:#161F31; --ink:#E7EBF3; --soft:#B3BCCB; --muted:#8F9BAF; --line:#2A3650; --scope:#0F1728;
+    --an:#5b9df0; --mu:#f08a57; --cu:#3fc4ad; --di:#a58be8;
+    --ghost:#44526B; --grid:#1E2A42; --ok:#5fcf93; --ok-bg:#12301f; --bad:#f28a76; --bad-bg:#3A2418; --tip-bg:#13233b; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1422; --panel:#161F31; --ink:#E7EBF3; --soft:#B3BCCB; --muted:#8F9BAF; --line:#2A3650; --scope:#0F1728;
+  --an:#5b9df0; --mu:#f08a57; --cu:#3fc4ad; --di:#a58be8;
+  --ghost:#44526B; --grid:#1E2A42; --ok:#5fcf93; --ok-bg:#12301f; --bad:#f28a76; --bad-bg:#3A2418; --tip-bg:#13233b; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg); color:var(--ink); font-family:var(--sans); font-size:16px; line-height:1.55; margin:0;
+  padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px)); padding-block:0}
+.wrap{max-width:1180px; margin:0 auto; padding-block:28px 56px; display:flex; flex-direction:column; gap:26px}
+header{display:flex; flex-direction:column; gap:8px}
+.eyebrow{font-family:var(--mono); font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--an)}
+h1{font-size:clamp(28px,4.4vw,42px); font-weight:600; margin:0; text-wrap:balance; line-height:1.12}
+header p{margin:0; color:var(--soft); max-width:68ch}
+nav.toc{display:flex; flex-wrap:wrap; gap:8px}
+nav.toc a{font:500 14px var(--sans); color:var(--ink); text-decoration:none; padding:6px 12px; border:1px solid var(--line); border-radius:999px; background:var(--panel)}
+nav.toc a:hover{border-color:var(--an)}
+nav.toc a:focus-visible{outline:3px solid var(--an); outline-offset:2px}
+section.lab{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:24px; display:flex; flex-direction:column; gap:20px; scroll-margin-top:12px}
+.parte{font-family:var(--mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted)}
+h2{font-size:24px; margin:2px 0 6px; font-weight:600; text-wrap:balance; line-height:1.2}
+h3{font-size:16px; margin:0; font-weight:600}
+.lead{margin:0; color:var(--soft); max-width:72ch}
+.lead b, .note b{color:var(--ink); font-weight:600}
+.note{margin:0; font-size:14px; color:var(--soft); max-width:80ch}
+code,.m{font-family:var(--mono); font-size:.94em}
+/* tarjetas de motivación */
+.why{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px}
+.why div{background:var(--scope); border:1px solid var(--line); border-radius:8px; padding:14px 16px; min-width:0}
+.why p{margin:4px 0 0; font-size:14px; color:var(--soft)}
+/* controles */
+.ctrlbar{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:16px 24px; align-items:start}
+.field{display:flex; flex-direction:column; gap:6px; min-width:0}
+.field label,.field .lbl{font-size:13px; font-weight:500; color:var(--soft); display:flex; justify-content:space-between; gap:8px}
+.field output{font-family:var(--mono); color:var(--ink); font-variant-numeric:tabular-nums}
+input[type=range]{width:100%; accent-color:var(--an)}
+.seg{display:flex; flex-wrap:wrap; gap:6px}
+.seg button{font:500 14px var(--sans); padding:7px 12px; border-radius:6px; border:1px solid var(--line); background:var(--scope); color:var(--ink); cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink); color:var(--panel); border-color:var(--ink)}
+button.btn{font:600 14px var(--sans); padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--ink); cursor:pointer}
+button.btn.primary{background:var(--an); color:#fff; border-color:var(--an)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--an); outline-offset:2px}
+.readout{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px}
+.readout div{background:var(--scope); border:1px solid var(--line); border-radius:6px; padding:8px 10px; display:flex; flex-direction:column; min-width:0}
+.readout span{font-size:12px; color:var(--muted)}
+.readout b{font-family:var(--mono); font-weight:500; font-size:17px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere}
+/* cuatro señales */
+.colh{display:grid; grid-template-columns:1fr 1fr; gap:16px; font-family:var(--mono); font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:-8px}
+.four{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+.pn{display:flex; flex-direction:column; gap:8px; min-width:0}
+.pn .hd{display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap}
+.pn .nm{display:flex; align-items:center; gap:8px; font-weight:600}
+.pn .sw{width:22px; height:4px; border-radius:2px; display:inline-block}
+.chips{display:flex; gap:6px; flex-wrap:wrap}
+.chip{font-size:12px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--soft); background:var(--scope); white-space:nowrap}
+canvas{width:100%; height:auto; background:var(--scope); border:1px solid var(--line); border-radius:6px; display:block; max-width:100%}
+.pn .lis{align-self:flex-start}
+/* predicciones y retos */
+.predict{background:var(--tip-bg); border:1px solid var(--line); border-radius:8px; padding:16px; display:flex; flex-direction:column; gap:10px}
+.predict .tag{font-family:var(--mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--an)}
+.predict .pq{margin:0; font-weight:500}
+.opts{display:flex; flex-direction:column; gap:6px}
+.opts label{display:flex; gap:10px; align-items:flex-start; font-size:15px; cursor:pointer; padding:6px 8px; border-radius:6px; border:1px solid transparent}
+.opts label:hover{border-color:var(--line)}
+.opts input{margin-top:4px; width:16px; height:16px; accent-color:var(--an); flex:none}
+.opts label.right{background:var(--ok-bg); border-color:var(--ok)}
+.opts label.wrong{background:var(--bad-bg); border-color:var(--bad)}
+.fb{margin:0; font-weight:600; font-size:15px}
+.fb.ok{color:var(--ok)} .fb.no{color:var(--bad)}
+.expl{margin:0; font-size:14px; color:var(--soft); max-width:80ch}
+.predict .row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+/* tabla de muestras */
+.tbl{overflow-x:auto; border:1px solid var(--line); border-radius:6px}
+table.v{border-collapse:collapse; font-family:var(--mono); font-size:13px; font-variant-numeric:tabular-nums; width:100%}
+table.v th,table.v td{padding:5px 9px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap}
+table.v th{color:var(--muted); font-weight:500; text-align:left}
+table.v tr:last-child td,table.v tr:last-child th{border-bottom:none}
+table.v td.sel,table.v th.sel{background:var(--tip-bg); color:var(--mu); font-weight:500}
+.eq{font-family:var(--mono); font-size:15px; background:var(--scope); border:1px solid var(--line); border-radius:6px; padding:8px 12px; overflow-wrap:anywhere}
+/* operaciones */
+.two{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+.legend{display:flex; gap:14px; flex-wrap:wrap; font-size:13px; color:var(--soft)}
+.legend i{display:inline-block; width:18px; height:3px; vertical-align:middle; margin-right:5px; border-radius:2px}
+/* imagen */
+.imgrow{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr); gap:16px; align-items:start}
+.imgrow figure{margin:0; display:flex; flex-direction:column; gap:6px; min-width:0}
+.imgrow figcaption{font-size:13px; color:var(--soft)}
+.imgrow canvas{image-rendering:pixelated; aspect-ratio:1; touch-action:none}
+#idig{cursor:crosshair}
+.mat{display:grid; gap:2px; font-family:var(--mono); font-size:12px; font-variant-numeric:tabular-nums}
+.mat div{display:flex; align-items:center; justify-content:center; height:30px; border-radius:3px; min-width:0}
+.mat .ix{color:var(--muted); font-size:11px}
+.mat .c{outline:2px solid var(--mu); outline-offset:-2px}
+/* juego */
+.game{display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:20px; align-items:start}
+.q-card{background:var(--scope); border:1px solid var(--line); border-radius:8px; padding:16px; min-height:120px; display:flex; flex-direction:column; justify-content:center}
+.q-card p{margin:0; font-size:17px}
+.answers{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.answers button{font:600 15px var(--sans); padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; text-align:left; display:flex; align-items:center; gap:8px}
+.answers button:disabled{cursor:default; opacity:.9}
+.answers button .sw{width:14px; height:14px; border-radius:50%; flex:none}
+.answers button.right{background:var(--ok-bg); border-color:var(--ok)}
+.answers button.wrong{background:var(--bad-bg); border-color:var(--bad)}
+.prog{font-family:var(--mono); font-size:13px; color:var(--muted); display:flex; justify-content:space-between; gap:8px}
+.bar{height:6px; background:var(--line); border-radius:3px; overflow:hidden}
+.bar i{display:block; height:100%; background:var(--an); width:0; transition:width .25s}
+/* adelanto */
+.teaser{border:1px dashed var(--muted); border-radius:10px; padding:16px; display:flex; flex-direction:column; gap:14px}
+.teaser .tg{font-family:var(--mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--mu)}
+.teaser h3{font-size:18px}
+footer{font-size:13px; color:var(--muted)}
+@media (max-width:860px){
+  .four,.two,.game,.imgrow{grid-template-columns:1fr}
+  .colh{display:none}
+  .answers{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){ *{transition:none!important} }
+:root{ --la-fill:#FFE8A3; --la-line:#14213D; --la-wave:#d9591f; }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --la-fill:#F2D27A; --la-line:#0E1422; --la-wave:#f08a57; } }
+:root[data-theme="dark"]{ --la-fill:#F2D27A; --la-line:#0E1422; --la-wave:#f08a57; }
+/* mascota La */
+.la{display:flex; align-items:center; gap:12px; background:var(--scope); border:1px solid var(--line); border-left:4px solid var(--mu); border-radius:8px; padding:10px 14px}
+.la-av{width:44px; height:44px; flex:none}
+.la p{margin:0; font-size:15px; color:var(--soft)}
+.la p b{color:var(--ink)}
+/* deslizadores de armónicos */
+.hs{display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px 16px}
+.hs .field label{font-family:var(--mono); font-size:12px}
+.stopbtn{font:600 14px var(--sans); padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--ink); cursor:pointer}
+.legend .btn,.legend .stopbtn{margin-left:auto}
+.legend .btn+.stopbtn{margin-left:0}
+.pn canvas,.lab>canvas{touch-action:manipulation}
+.tbl{max-width:100%}
+.chain{display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px}
+.bx{border:2px solid var(--line); border-radius:8px; padding:10px 14px; background:var(--scope); font-family:var(--mono); font-size:15px; text-align:center}
+.bx.on{border-color:var(--mu); background:var(--tip-bg); color:var(--ink); font-weight:500}
+.bx.off{border-style:dashed; color:var(--muted); font-size:13px}
+.ar{font-size:20px; color:var(--muted)}
+.sub{display:none; flex-direction:column; gap:14px} .sub.on{display:flex}
+canvas.px{image-rendering:pixelated; aspect-ratio:1; max-width:100%}
+.imgs{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px}
+.imgs figure{margin:0; display:flex; flex-direction:column; gap:6px; min-width:0} .imgs figcaption{font-size:13px; color:var(--soft)}
+@media (max-width:860px){.imgs{grid-template-columns:1fr}}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="la" viewBox="0 0 48 48">
+    <path d="M24 17c-5-3 5-6 0-9s5-6 0-8" transform="translate(0 4)" fill="none" stroke="var(--la-wave)" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="24" cy="6" r="2.6" fill="var(--la-wave)"/>
+    <circle cx="24" cy="31" r="15" fill="var(--la-fill)" stroke="var(--la-line)" stroke-width="2"/>
+    <circle cx="19" cy="29" r="2.1" fill="var(--la-line)"/><circle cx="29" cy="29" r="2.1" fill="var(--la-line)"/>
+    <path d="M19.5 35.5q4.5 3.5 9 0" fill="none" stroke="var(--la-line)" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
+</svg>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Señales y Sistemas · Laboratorio virtual</span>
+    <h1>Muestreo y Nyquist</h1>
+    <p>Por qué tu música digital no pierde nada si se muestrea bien, y por qué una rueda, un sonido o una imagen se ven y se oyen al revés cuando se muestrean mal. Todo se entiende mirando el espectro: mueve los controles, escucha el resultado y contesta a las preguntas antes de comprobar.</p>
+    <nav class="toc" aria-label="Partes del laboratorio">
+      <a href="#s0">El mapa</a><a href="#s1">1 · El peine</a><a href="#s2">2 · Multiplicar</a><a href="#s3">3 · Copias del espectro</a><a href="#s4">4 · Aliasing</a><a href="#s5">5 · Recuperar</a><a href="#s6">6 · Antialiasing</a><a href="#s7">7 · Casos límite</a><a href="#s8">8 · Aplicaciones</a><a href="#s9">9 · Juego</a><a href="#s10">10 · Adelanto</a>
+    </nav>
+  </header>
+
+  <!-- ===== 0 ===== -->
+  <section class="lab" id="s0" aria-labelledby="h0">
+    <div><h2 id="h0">El mapa: de x(t) a x[n]</h2>
+      <p class="lead">Para meter una señal en un ordenador hay que pasar de una función de t a una lista de números. Esto se hace en varios pasos. En este laboratorio nos quedamos en el tramo central, el que se entiende con el espectro: <b>multiplicar x(t) por un tren de deltas s(t)</b> para obtener la señal muestreada xₛ(t).</p></div>
+    <div class="chain" aria-label="Cadena de conversión">
+      <div class="bx">x(t)</div><span class="ar">→</span>
+      <div class="bx on">× s(t)</div><span class="ar">→</span>
+      <div class="bx on">xₛ(t)</div><span class="ar">→</span>
+      <div class="bx off">Conversor: retención y cuantizador</div><span class="ar">→</span>
+      <div class="bx">x[n]</div>
+    </div>
+    <div class="why">
+      <div><h3>Lo que haremos aquí</h3><p>Tomar muestras cada Tₛ = 1/fₛ es multiplicar por s(t) = Σ δ(t − n·Tₛ). Una multiplicación en el tiempo es una convolución en frecuencia, y eso <b>copia el espectro</b>.</p></div>
+      <div><h3>Lo que hace el conversor</h3><p>Mantiene cada valor un instante y lo redondea a uno de L niveles. Es electrónica: aquí lo damos por hecho, y x[n] = x(n·Tₛ).</p></div>
+      <div><h3>La pregunta de fondo</h3><p>¿Cuántas muestras por segundo hacen falta para no perder nada? La respuesta, <b>fₛ &gt; 2B</b>, sale de que las copias del espectro no se pisen.</p></div>
+    </div>
+    <div class="la"><svg class="la-av" aria-hidden="true"><use href="#la"/></svg><p><b>El La dice:</b> en este laboratorio el tiempo va en milisegundos (ms) y la frecuencia en kilohercios (kHz).</p></div>
+  </section>
+
+  <!-- ===== 1 ===== -->
+  <section class="lab" id="s1" aria-labelledby="h1b">
+    <div><span class="parte">Parte 1</span><h2 id="h1b">El peine: el tren de deltas s(t) y su espectro</h2>
+      <p class="lead">s(t) = Σ δ(t − n·Tₛ) es una fila de impulsos (deltas de Dirac) separados Tₛ. Su transformada es otro peine: <b>S(f) = fₛ · Σ δ(f − k·fₛ)</b>, con deltas separadas fₛ = 1/Tₛ y de área fₛ. Si el peine se junta en el tiempo, se separa en frecuencia.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><label for="fs1">Frecuencia de muestreo fₛ <output id="ofs1">2 kHz</output></label>
+        <input id="fs1" type="range" min="1" max="8" step="0.5" value="2"></div>
+    </div>
+    <div class="readout">
+      <div><span>Periodo de muestreo Tₛ = 1/fₛ</span><b id="r1t"></b></div>
+      <div><span>Separación entre deltas en t</span><b id="r1a"></b></div>
+      <div><span>Separación entre deltas en f</span><b id="r1b"></b></div>
+    </div>
+    <div class="two">
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--an)"></i>Tren de deltas s(t)</span><span class="chip">t en ms</span></div>
+        <canvas id="c1t" width="900" height="300" role="img" aria-label="Tren de deltas en el tiempo"></canvas></div>
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>Espectro S(f)</span><span class="chip">f en kHz · área fₛ</span></div>
+        <canvas id="c1f" width="900" height="300" role="img" aria-label="Espectro del tren de deltas"></canvas></div>
+    </div>
+    <div class="predict" data-correct="b" id="p1">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">Duplicas fₛ (de 2 a 4 kHz). ¿Qué le pasa al peine en frecuencia?</p>
+      <div class="opts">
+        <label><input type="radio" name="p1" value="a"> Las deltas se juntan: ahora están separadas 1 kHz.</label>
+        <label><input type="radio" name="p1" value="b"> Las deltas se separan al doble (4 kHz entre ellas) y su área sube a 4.</label>
+        <label><input type="radio" name="p1" value="c"> Nada: el espectro de un tren de deltas no depende de fₛ.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>Las deltas de S(f) están en k·fₛ: con fₛ doble, están separadas el doble. Y su área también es fₛ, así que sube. En el tiempo ocurre lo contrario: las deltas se juntan porque Tₛ baja a la mitad.</p>
+    </div>
+    <div class="la"><svg class="la-av" aria-hidden="true"><use href="#la"/></svg><p><b>El La dice:</b> un peine fino en un dominio es un peine ancho en el otro.</p></div>
+  </section>
+
+  <!-- ===== 2 ===== -->
+  <section class="lab" id="s2" aria-labelledby="h2b">
+    <div><span class="parte">Parte 2</span><h2 id="h2b">Multiplicar: xₛ(t) = x(t) · s(t)</h2>
+      <p class="lead">Multiplicar por el peine "pincha" la señal: solo sobreviven los valores en t = n·Tₛ, cada uno como una delta de área x(n·Tₛ). Es la señal muestreada <b>xₛ(t) = Σ x(n·Tₛ) δ(t − n·Tₛ)</b>. Elige una señal y cambia fₛ.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><span class="lbl">Señal x(t)</span>
+        <div class="seg" id="sg2"><button type="button" data-v="tono" aria-pressed="true">Tono 1 kHz</button><button type="button" data-v="acorde" aria-pressed="false">Acorde</button><button type="button" data-v="nota" aria-pressed="false">Nota con armónicos</button></div></div>
+      <div class="field"><label for="fs2">Frecuencia de muestreo fₛ <output id="ofs2">6 kHz</output></label>
+        <input id="fs2" type="range" min="1" max="12" step="0.5" value="6"></div>
+    </div>
+    <div class="readout">
+      <div><span>Frecuencia máxima B de x(t)</span><b id="r2b"></b></div>
+      <div><span>Muestras por periodo del armónico más rápido</span><b id="r2m"></b></div>
+      <div><span>fₛ / (2B)</span><b id="r2r"></b></div>
+    </div>
+    <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--an)"></i>Señal original x(t) y tren s(t) (líneas finas)</span><span class="chip">t en ms</span></div>
+      <canvas id="c2a" width="1000" height="240" role="img" aria-label="Señal original y tren de deltas"></canvas></div>
+    <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>Señal muestreada xₛ(t) = x(t)·s(t)</span><span class="chip">cada flecha tiene el valor de x(n·Tₛ)</span></div>
+      <canvas id="c2b" width="1000" height="240" role="img" aria-label="Señal muestreada"></canvas></div>
+    <div class="predict" data-correct="a" id="p2">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">Con el tono de 1 kHz bajas fₛ hasta 1,5 kHz. ¿Se podría recuperar el tono a partir de las muestras?</p>
+      <div class="opts">
+        <label><input type="radio" name="p2" value="a"> No: con menos de 2 muestras por periodo, esas muestras también encajarían con otro tono más lento.</label>
+        <label><input type="radio" name="p2" value="b"> Sí: cada muestra pertenece a la señal original, así que no se pierde nada.</label>
+        <label><input type="radio" name="p2" value="c"> Solo si el tono tuviera amplitud grande.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>Las muestras son verdaderas, pero hay infinitas señales que pasan por ellas. Con fₛ = 1,5 kHz y un tono de 1 kHz, las muestras encajan también con un tono de 0,5 kHz. En la parte 4 verás por qué.</p>
+    </div>
+  </section>
+
+  <!-- ===== 3 ===== -->
+  <section class="lab" id="s3" aria-labelledby="h3b">
+    <div><span class="parte">Parte 3</span><h2 id="h3b">La gran idea: el espectro se copia</h2>
+      <p class="lead">Un producto en el tiempo es una convolución en frecuencia. Convolucionar X(f) con el peine S(f) pone <b>una copia de X(f) en cada k·fₛ</b>:
+      <b>Xₛ(f) = fₛ · Σ X(f − k·fₛ)</b>. Dibujamos Xₛ(f)/fₛ. Si las copias no se tocan, la original se puede recuperar con un filtro. Si se tocan, se suman y se mezclan: eso es el <b>aliasing</b>.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><span class="lbl">Espectro de partida X(f)</span>
+        <div class="seg" id="sg3"><button type="button" data-v="tri" aria-pressed="true">Banda (triángulo)</button><button type="button" data-v="acorde" aria-pressed="false">Acorde (tres líneas)</button></div></div>
+      <div class="field"><label for="B3">Ancho de banda B <output id="oB3">2 kHz</output></label>
+        <input id="B3" type="range" min="0.5" max="5" step="0.5" value="2"></div>
+      <div class="field"><label for="fs3">Frecuencia de muestreo fₛ <output id="ofs3">8 kHz</output></label>
+        <input id="fs3" type="range" min="2" max="16" step="0.5" value="8"></div>
+    </div>
+    <div class="readout">
+      <div><span>2B (el doble de la banda)</span><b id="r3a"></b></div>
+      <div><span>Hueco libre entre copias fₛ − 2B</span><b id="r3b"></b></div>
+      <div><span>¿Se solapan las copias?</span><b id="r3c"></b></div>
+    </div>
+    <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--an)"></i>Espectro de la señal muestreada Xₛ(f)/fₛ</span><span class="chip">f en kHz</span></div>
+      <canvas id="c3" width="1000" height="360" role="img" aria-label="Copias del espectro separadas fₛ"></canvas></div>
+    <div class="legend"><span><i style="background:var(--an)"></i>espectro original (k = 0)</span><span><i style="background:var(--mu)"></i>copias k = ±1</span><span><i style="background:var(--di)"></i>copias k = ±2</span><span><i style="background:var(--bad)"></i>zona donde se solapan</span><span><i style="background:var(--ink)"></i>suma</span></div>
+    <p class="note">Las líneas discontinuas marcan la frecuencia de Nyquist ±fₛ/2: es el punto medio entre la copia original y la siguiente. Las copias se tocan justo cuando B &gt; fₛ/2, es decir, cuando fₛ &lt; 2B.</p>
+    <div class="predict" data-correct="c" id="p3">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">Con fₛ = 6 kHz y B = 2 kHz las copias no se tocan. Ahora subes B a 4 kHz sin cambiar fₛ. ¿Qué ocurre?</p>
+      <div class="opts">
+        <label><input type="radio" name="p3" value="a"> Nada: las copias siguen separadas porque fₛ no ha cambiado.</label>
+        <label><input type="radio" name="p3" value="b"> Se separan más, porque B es mayor.</label>
+        <label><input type="radio" name="p3" value="c"> Se tocan y se solapan: cada copia ocupa de −4 a 4 kHz, y están separadas solo 6 kHz.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>Cada copia mide 2B = 8 kHz de ancho y la distancia entre centros es fₛ = 6 kHz: se pisan 2 kHz. La condición fₛ &gt; 2B es la que lo evita. Pon B = 4 y fₛ = 6 en los deslizadores para verlo.</p>
+    </div>
+    <div class="la"><svg class="la-av" aria-hidden="true"><use href="#la"/></svg><p><b>El La dice:</b> Nyquist no es un truco: es que las copias del espectro no quepan una al lado de otra.</p></div>
+  </section>
+
+  <!-- ===== 4 ===== -->
+  <section class="lab" id="s4" aria-labelledby="h4b">
+    <div><span class="parte">Parte 4</span><h2 id="h4b">Aliasing con un tono: el espectro se pliega</h2>
+      <p class="lead">Muestreas un tono cos(2πf₀t) con una fₛ fija. Su espectro son dos deltas en ±f₀, y las copias añaden más en ±f₀ + k·fₛ. La que cae dentro de la banda útil (−fₛ/2, fₛ/2) es la <b>frecuencia aparente</b> f<sub>ap</sub>: <b>el tono que el sistema cree ver</b>. Arrastra f₀ o pulsa «Barrer» y mira cómo se pliega.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><label for="fs4">Frecuencia de muestreo fₛ <output id="ofs4">8 kHz</output></label>
+        <input id="fs4" type="range" min="4" max="16" step="1" value="8"></div>
+      <div class="field"><label for="f04">Frecuencia del tono f₀ <output id="of04">3 kHz</output></label>
+        <input id="f04" type="range" min="0" max="16" step="0.25" value="3"></div>
+      <div class="field"><span class="lbl">Animación</span><div class="seg"><button type="button" id="sw4" aria-pressed="false">▶ Barrer f₀</button></div></div>
+    </div>
+    <div class="readout">
+      <div><span>Frecuencia de Nyquist fₛ/2</span><b id="r4n"></b></div>
+      <div><span>Frecuencia aparente |f₀ − k·fₛ|</span><b id="r4a"></b></div>
+      <div><span>¿Hay aliasing?</span><b id="r4s"></b></div>
+    </div>
+    <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>Espectro tras muestrear (deltas de área ½)</span><span class="chip">f en kHz · zona verde: banda útil</span></div>
+      <canvas id="c4f" width="1000" height="260" role="img" aria-label="Deltas del tono y sus copias"></canvas></div>
+    <div class="two">
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--an)"></i>Tono, muestras y tono aparente</span><span class="chip">t en ms</span></div>
+        <canvas id="c4t" width="900" height="300" role="img" aria-label="Tono y muestras"></canvas></div>
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--di)"></i>Frecuencia aparente frente a f₀</span><span class="chip">el zigzag del plegado</span></div>
+        <canvas id="c4z" width="900" height="300" role="img" aria-label="Zigzag de la frecuencia aparente"></canvas></div>
+    </div>
+    <div class="legend"><span><i style="background:var(--an)"></i>tono real</span><span><i style="background:var(--mu)"></i>tono aparente (pasa por las mismas muestras)</span>
+      <button type="button" class="btn primary" id="a4o">▶ Oír el tono real</button><button type="button" class="btn primary" id="a4m">▶ Oír lo que dicen las muestras</button><button type="button" class="stopbtn">■ Parar sonido</button></div>
+    <div class="predict" data-correct="b" id="p4">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">Con fₛ = 8 kHz, subes el tono de 3 kHz a 5 kHz. ¿Qué frecuencia aparente verás?</p>
+      <div class="opts">
+        <label><input type="radio" name="p4" value="a"> 5 kHz: el sistema no se da cuenta de nada.</label>
+        <label><input type="radio" name="p4" value="b"> 3 kHz: 5 kHz se pliega alrededor de fₛ/2 = 4 kHz y cae en |5 − 8| = 3 kHz.</label>
+        <label><input type="radio" name="p4" value="c"> 1 kHz.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>Por encima de fₛ/2 el tono vuelve a bajar: f<sub>ap</sub> = |f₀ − k·fₛ| con el k que la deja dentro de [0, fₛ/2]. A 5 kHz, k = 1 y f<sub>ap</sub> = 3 kHz: <b>el mismo valor que el tono de 3 kHz</b>. Comprueba que las muestras son idénticas.</p>
+    </div>
+    <div class="la"><svg class="la-av" aria-hidden="true"><use href="#la"/></svg><p><b>El La dice:</b> si f₀ pasa de fₛ/2, el sonido vuelve a bajar. ¡Escúchalo!</p></div>
+  </section>
+
+  <!-- ===== 5 ===== -->
+  <section class="lab" id="s5" aria-labelledby="h5b">
+    <div><span class="parte">Parte 5</span><h2 id="h5b">Recuperar la señal con un filtro paso bajo</h2>
+      <p class="lead">Si las copias no se tocan, un filtro paso bajo ideal (rect en frecuencia, de ancho fₛ) deja solo la copia central y devuelve x(t). En el tiempo equivale a interpolar con <b>Sa</b>: x(t) = Σ x(n·Tₛ)·Sa(π(t − n·Tₛ)/Tₛ). Cambia fₛ y mira si se recupera.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><span class="lbl">Señal</span>
+        <div class="seg" id="sg5"><button type="button" data-v="acorde" aria-pressed="true">Acorde</button><button type="button" data-v="nota" aria-pressed="false">Nota con armónicos</button></div></div>
+      <div class="field"><label for="fs5">Frecuencia de muestreo fₛ <output id="ofs5">4 kHz</output></label>
+        <input id="fs5" type="range" min="1" max="8" step="0.5" value="4"></div>
+    </div>
+    <div class="readout">
+      <div><span>B de la señal</span><b id="r5b"></b></div>
+      <div><span>Error de la señal recuperada</span><b id="r5e"></b></div>
+      <div><span>Frecuencias que salen del filtro</span><b id="r5f" style="font-size:14px"></b></div>
+    </div>
+    <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--an)"></i>Original (gris), muestras (puntos) y recuperada (azul)</span><span class="chip">t en ms</span></div>
+      <canvas id="c5t" width="1000" height="260" role="img" aria-label="Señal original y recuperada"></canvas></div>
+    <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>Espectro muestreado y filtro paso bajo</span><span class="chip">zona verde: filtro de ancho fₛ</span></div>
+      <canvas id="c5f" width="1000" height="260" role="img" aria-label="Espectro y filtro"></canvas></div>
+    <div class="legend"><button type="button" class="btn primary" id="a5o">▶ Original</button><button type="button" class="btn primary" id="a5r">▶ Recuperada</button><button type="button" class="stopbtn">■ Parar sonido</button></div>
+    <div class="predict" data-correct="b" id="p5">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">Con el acorde (B = 1,5 kHz) subes fₛ de 4 a 6 kHz. La señal recuperada es la misma en los dos casos. ¿Por qué?</p>
+      <div class="opts">
+        <label><input type="radio" name="p5" value="a"> Porque 6 kHz da más muestras, y más muestras siempre mejoran la señal.</label>
+        <label><input type="radio" name="p5" value="b"> Porque en ambos casos fₛ &gt; 2B = 3 kHz: las copias no se tocan y el filtro aísla exactamente la central.</label>
+        <label><input type="radio" name="p5" value="c"> No es la misma: con 6 kHz es más fina.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>Superado Nyquist, más muestras no añaden información: la señal ya se recupera entera. Por debajo (prueba fₛ = 2 kHz) aparecen frecuencias falsas dentro del filtro y la señal recuperada es otra distinta.</p>
+    </div>
+  </section>
+
+  <!-- ===== 6 ===== -->
+  <section class="lab" id="s6" aria-labelledby="h6b">
+    <div><span class="parte">Parte 6</span><h2 id="h6b">El filtro antialiasing</h2>
+      <p class="lead">Un barrido de frecuencias sube desde 0,2 kHz hasta 12 kHz en 3 segundos. Lo muestreamos a fₛ. <b>Sin filtro</b>, al pasar de fₛ/2 el sonido vuelve a bajar. <b>Con filtro antes de muestrear</b>, se pierden las frecuencias altas, pero no se inventan otras. La telefonía y los CD hacen esto siempre.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><span class="lbl">Frecuencia de muestreo fₛ</span>
+        <div class="seg" id="fs6"><button type="button" data-v="6" aria-pressed="false">6 kHz</button><button type="button" data-v="8" aria-pressed="true">8 kHz</button><button type="button" data-v="12" aria-pressed="false">12 kHz</button></div></div>
+      <div class="field"><span class="lbl">Filtro antialiasing (corte fₛ/2)</span>
+        <div class="seg" id="aa6"><button type="button" data-v="0" aria-pressed="true">Sin filtro</button><button type="button" data-v="1" aria-pressed="false">Con filtro</button></div></div>
+    </div>
+    <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--an)"></i>Frecuencia que se oye en cada instante</span><span class="chip">t en s · f en kHz</span></div>
+      <canvas id="c6" width="1000" height="320" role="img" aria-label="Frecuencia del barrido original y muestreado"></canvas></div>
+    <div class="legend"><span><i style="background:var(--ghost)"></i>barrido original</span><span><i style="background:var(--an)"></i>lo que sale del muestreo</span>
+      <button type="button" class="btn primary" id="a6o">▶ Barrido original</button><button type="button" class="btn primary" id="a6m">▶ Barrido muestreado</button><button type="button" class="stopbtn">■ Parar sonido</button></div>
+    <div class="readout">
+      <div><span>Instante en que se supera fₛ/2</span><b id="r6t"></b></div>
+      <div><span>¿Aliasing?</span><b id="r6f"></b></div>
+    </div>
+    <div class="predict" data-correct="a" id="p6">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">Con fₛ = 8 kHz y sin filtro, el barrido sigue subiendo después de 4 kHz. ¿Qué oyes?</p>
+      <div class="opts">
+        <label><input type="radio" name="p6" value="a"> El sonido sube hasta 4 kHz y luego baja (se pliega), aunque el original siga subiendo.</label>
+        <label><input type="radio" name="p6" value="b"> El sonido sigue subiendo, pero más débil.</label>
+        <label><input type="radio" name="p6" value="c"> Silencio a partir de 4 kHz.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>Sin filtro, la frecuencia aparente es |f − fₛ| y vuelve a bajar. El silencio de la opción c es lo que pasa <b>con</b> filtro: se pierde información, pero no aparecen frecuencias falsas. Prueba los dos y escúchalos.</p>
+    </div>
+    <div class="la"><svg class="la-av" aria-hidden="true"><use href="#la"/></svg><p><b>El La dice:</b> perder frecuencias altas es mejor que oír frecuencias que nunca existieron.</p></div>
+  </section>
+
+  <!-- ===== 7 ===== -->
+  <section class="lab" id="s7" aria-labelledby="h7b">
+    <div><span class="parte">Parte 7</span><h2 id="h7b">Casos límite que sorprenden</h2>
+      <p class="lead">Dos situaciones para entender por qué la condición es fₛ <b>&gt;</b> 2B, con desigualdad estricta, y por qué a veces se puede muestrear por debajo del doble de la frecuencia más alta.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><span class="lbl">Caso</span>
+        <div class="seg" id="k7"><button type="button" data-v="lim" aria-pressed="true">Justo a fₛ = 2f₀</button><button type="button" data-v="banda" aria-pressed="false">Señal en una banda alta</button></div></div>
+    </div>
+
+    <div class="sub on" id="sub7a">
+      <p class="note">Tono de f₀ = 1 kHz con fase φ: x(t) = cos(2πf₀t − φ). Con fₛ = 2f₀ = 2 kHz solo hay dos muestras por periodo. Mueve φ: con φ = 90° la señal es un <b>seno</b> y las dos muestras caen justo en los ceros.</p>
+      <div class="ctrlbar">
+        <div class="field"><label for="ph7">Fase φ <output id="oph7">0°</output></label>
+          <input id="ph7" type="range" min="0" max="180" step="15" value="0"></div>
+      </div>
+      <div class="readout">
+        <div><span>Muestras x(n·Tₛ)</span><b id="r7s"></b></div>
+        <div><span>Amplitud recuperada</span><b id="r7a"></b></div>
+      </div>
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--an)"></i>Tono real (azul), muestras (puntos) y recuperada (naranja)</span><span class="chip">t en ms</span></div>
+        <canvas id="c7t" width="1000" height="260" role="img" aria-label="Tono muestreado en el límite"></canvas></div>
+      <div class="predict" data-correct="c" id="p7a">
+        <span class="tag">Predice antes de tocar</span>
+        <p class="pq">Muestreas sen(2π·1000t) a exactamente fₛ = 2 kHz. ¿Qué muestras salen?</p>
+        <div class="opts">
+          <label><input type="radio" name="p7a" value="a"> +1, −1, +1, −1…</label>
+          <label><input type="radio" name="p7a" value="b"> +1, +1, +1, +1…</label>
+          <label><input type="radio" name="p7a" value="c"> Todas 0: las muestras caen en los ceros del seno, y la señal "desaparece".</label>
+        </div>
+        <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+        <p class="fb" hidden></p>
+        <p class="expl" hidden>sen(2π·1000·n·0,5 ms) = sen(πn) = 0 para todo n. En frecuencia, las deltas de la copia central y de la vecina caen en el mismo punto y se cancelan. Por eso el teorema pide <b>fₛ &gt; 2B</b>, no fₛ ≥ 2B. Con el coseno (φ = 0) sí se salva la amplitud.</p>
+      </div>
+    </div>
+
+    <div class="sub" id="sub7b">
+      <p class="note">Una señal que ocupa solo la banda de 9 a 10 kHz (con el espectro triangular de la figura) tiene B = 10 kHz, y "según Nyquist" haría falta fₛ &gt; 20 kHz. Pero la banda es estrecha: con ciertas fₛ las copias caen en los huecos y no se solapan. Mueve fₛ y mira.</p>
+      <div class="ctrlbar">
+        <div class="field"><label for="fs7">Frecuencia de muestreo fₛ <output id="ofs7">5,5 kHz</output></label>
+          <input id="fs7" type="range" min="2" max="24" step="0.1" value="5.5"></div>
+      </div>
+      <div class="readout">
+        <div><span>¿Se solapan las copias?</span><b id="r7c"></b></div>
+        <div><span>Valores de fₛ sin solape (kHz)</span><b id="r7v" style="font-size:13px"></b></div>
+      </div>
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--an)"></i>Espectro muestreado Xₛ(f)/fₛ</span><span class="chip">f en kHz</span></div>
+        <canvas id="c7b" width="1000" height="300" role="img" aria-label="Copias de una señal de banda alta"></canvas></div>
+      <p class="note">Esto es el <b>muestreo pasabanda (bandpass sampling)</b>: se usa en radio para bajar una señal de alta frecuencia sin demodular. Se puede recuperar la señal, pero hay que saber que está en esa banda y conocer exactamente fₛ.</p>
+    </div>
+    <div class="la"><svg class="la-av" aria-hidden="true"><use href="#la"/></svg><p><b>El La dice:</b> el 2B de Nyquist es una condición suficiente y sencilla, no la única posible.</p></div>
+  </section>
+
+  <!-- ===== 8 ===== -->
+  <section class="lab" id="s8" aria-labelledby="h8b">
+    <div><span class="parte">Parte 8</span><h2 id="h8b">Aplicaciones: música, teléfono e imagen</h2>
+      <p class="lead">Las cifras de la vida real salen de esta regla. Elige una aplicación.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><span class="lbl">Aplicación</span>
+        <div class="seg" id="k8"><button type="button" data-v="cd" aria-pressed="true">CD / MP3</button><button type="button" data-v="tel" aria-pressed="false">Teléfono</button><button type="button" data-v="img" aria-pressed="false">Imagen</button></div></div>
+    </div>
+
+    <div class="sub on" id="sub8a">
+      <p class="lead" id="t8">El oído humano llega a unos 20 kHz. Con B = 20 kHz harían falta más de 40 kHz. El CD usa 44,1 kHz: sobran 4,1 kHz de <b>banda de guarda (guard band)</b> para que el filtro antialiasing pueda pasar de dejar pasar a cortar sin que sea ideal.</p>
+      <div class="ctrlbar">
+        <div class="field"><label for="fs8">Frecuencia de muestreo fₛ <output id="ofs8">44,1 kHz</output></label>
+          <input id="fs8" type="range" min="30" max="60" step="0.1" value="44.1"></div>
+      </div>
+      <div class="readout">
+        <div><span>Banda de la señal B</span><b id="r8b"></b></div>
+        <div><span>Banda de guarda fₛ − 2B</span><b id="r8g"></b></div>
+        <div><span>¿Se solapan las copias?</span><b id="r8s"></b></div>
+      </div>
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--an)"></i>Espectro muestreado</span><span class="chip">f en kHz</span></div>
+        <canvas id="c8" width="1000" height="300" role="img" aria-label="Espectro de audio muestreado"></canvas></div>
+    </div>
+
+    <div class="sub" id="sub8b">
+      <p class="note">Imagen en 2D: un patrón de anillos que cambia cada vez más rápido hacia los bordes. Reducir su tamaño es muestrear espacialmente: nos quedamos con un píxel de cada D. Sin filtro aparecen anillos falsos (el <b>moiré</b>); con un promedio previo (el antialiasing de las imágenes) no.</p>
+      <div class="ctrlbar">
+        <div class="field"><label for="d8">Factor de reducción D <output id="od8">3</output></label>
+          <input id="d8" type="range" min="1" max="8" step="1" value="3"></div>
+      </div>
+      <div class="imgs">
+        <figure><canvas class="px" id="i0" width="256" height="256" role="img" aria-label="Patrón original"></canvas><figcaption>Original (256 × 256 píxeles)</figcaption></figure>
+        <figure><canvas class="px" id="i1" width="256" height="256" role="img" aria-label="Reducción sin filtro"></canvas><figcaption id="cap1">Sin filtro: un píxel de cada D</figcaption></figure>
+        <figure><canvas class="px" id="i2" width="256" height="256" role="img" aria-label="Reducción con promedio"></canvas><figcaption id="cap2">Con filtro: promedio de cada bloque D × D</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 9 ===== -->
+  <section class="lab" id="s9" aria-labelledby="h9b">
+    <div><span class="parte">Parte 9</span><h2 id="h9b">¿Muestreas bien?</h2>
+      <p class="lead">Ocho preguntas para aplicar lo que has visto. Al contestar ves la explicación.</p></div>
+    <div class="game">
+      <div class="gl">
+        <div class="prog"><span id="gprog">Pregunta 1 de 8</span><span id="gscore">Aciertos: 0</span></div>
+        <div class="bar"><i id="gbar"></i></div>
+        <div class="q-card" id="gq"></div>
+        <canvas id="gcan" width="900" height="300" role="img" aria-label="Figura de la pregunta"></canvas>
+      </div>
+      <div class="gr">
+        <div class="answers" id="gans"></div>
+        <p class="fb" id="gfb" hidden></p>
+        <p class="expl" id="gex" hidden></p>
+        <div class="row" style="display:flex;gap:10px"><button type="button" class="btn primary" id="gnext" hidden>Siguiente</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 10 ===== -->
+  <section class="lab" id="s10" aria-labelledby="h10b">
+    <div><span class="parte">Parte 10</span><h2 id="h10b">Un adelanto</h2>
+      <p class="lead">Un último experimento, sin preguntas. En el ordenador ya no hay segundos: solo hay <b>números</b> x[n]. ¿Qué pasa con las frecuencias?</p></div>
+    <div class="teaser">
+      <span class="tg">Continuará…</span>
+      <h3>Medir la frecuencia en ciclos por muestra: f̂ = f / fₛ</h3>
+      <div class="ctrlbar">
+        <div class="field"><label for="fs10">Frecuencia de muestreo fₛ <output id="ofs10">8 kHz</output></label>
+          <input id="fs10" type="range" min="3" max="16" step="0.5" value="8"></div>
+      </div>
+      <div class="readout">
+        <div><span>Banda de la señal B</span><b>2 kHz</b></div>
+        <div><span>Banda en f̂ = B/fₛ</span><b id="r10b"></b></div>
+        <div><span>¿Pasa de f̂ = 0,5?</span><b id="r10s"></b></div>
+      </div>
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>Espectro en f̂</span><span class="chip">periódico, con periodo 1</span></div>
+        <canvas id="c10" width="1000" height="280" role="img" aria-label="Espectro periódico en frecuencia normalizada"></canvas></div>
+      <p class="note">Al dividir f entre fₛ las copias quedan separadas <b>1</b>, siempre, sea cual sea fₛ. La señal ocupa de −B/fₛ a B/fₛ, y no hay solape si B/fₛ &lt; 0,5. En el próximo tema, esto es la transformada de la señal x[n].</p>
+      <div class="la"><svg class="la-av" aria-hidden="true"><use href="#la"/></svg><p><b>El La dice:</b> hasta el próximo tema.</p></div>
+    </div>
+  </section>
+
+  <footer>© 2026 Irene Fondón García · CC BY-NC-SA 4.0 · Producción asistida por IA (Claude, Anthropic). Todas las señales se generan en el navegador. Notación: s(t) = Σ δ(t − n·Tₛ); xₛ(t) = x(t)·s(t); Xₛ(f) = fₛ · Σ X(f − k·fₛ); fₛ = 1/Tₛ; Nyquist: fₛ &gt; 2B.</footer>
+</div>
+<script>
+
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt=(v,d=0)=>v.toLocaleString('es-ES',{maximumFractionDigits:d,minimumFractionDigits:d});
+const fm=(v,d=2)=>v.toLocaleString('es-ES',{maximumFractionDigits:d});
+const TAU=2*Math.PI, PI=Math.PI, MONO='"IBM Plex Mono", "Courier New", monospace';
+const MINUS=s=>String(s).replace(/-/g,'−');
+const SUBD='₀₁₂₃₄₅₆₇₈₉';
+const sub=n=>String(n).split('').map(d=>d==='-'?'₋':SUBD[+d]).join('');
+const Sa=x=>Math.abs(x)<1e-12?1:Math.sin(x)/x;
+function seg(id,cb){const g=$(id);g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));cb(b.dataset.v);});}
+function geom(c){const r=c.clientWidth||c.width;const k=Math.max(1,c.width/r);const u=11.5*k;return{W:c.width,H:c.height,k,u,pl:3.4*u,pr:1.2*u,pt:1.2*u,pb:2.6*u};}
+
+/* ---------- predicciones ---------- */
+function initPredict(card,onDone){
+  card.querySelectorAll('input[type=radio]').forEach(r=>{r.id=card.id+'-'+r.value;});
+  const fb=card.querySelector('.fb'),ex=card.querySelector('.expl'),btn=card.querySelector('.chk');
+  btn.addEventListener('click',()=>{
+    const sel=card.querySelector('input:checked');
+    if(!sel){fb.hidden=false;fb.className='fb no';fb.textContent='Elige una opción antes de comprobar.';return;}
+    const ok=sel.value===card.dataset.correct;
+    card.querySelectorAll('.opts label').forEach(l=>{l.classList.remove('right','wrong');const v=l.querySelector('input').value;if(v===card.dataset.correct)l.classList.add('right');else if(v===sel.value)l.classList.add('wrong');});
+    fb.hidden=false;fb.className='fb '+(ok?'ok':'no');fb.textContent=ok?'Correcto.':'No exactamente. Lee la explicación.';
+    ex.hidden=false;
+    if(onDone)onDone(ok);
+  });
+}
+document.querySelectorAll('.predict[data-correct]').forEach(c=>initPredict(c));
+
+/* ---------- audio ---------- */
+let actx=null,node=null;
+function stopSound(){if(node){try{node.stop();}catch(e){}node=null;}}
+function playBuf(buf,rate){
+  try{
+    if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==='suspended')actx.resume();
+    stopSound();
+    const ab=actx.createBuffer(1,buf.length,rate);ab.copyToChannel(buf,0);
+    node=actx.createBufferSource();node.buffer=ab;
+    const gn=actx.createGain();gn.gain.value=0.5;node.connect(gn).connect(actx.destination);node.start();
+  }catch(e){}
+}
+function fade(x,ms,SR){const n=Math.round(ms/1000*SR);for(let i=0;i<n&&i<x.length;i++){const w=i/n;x[i]*=w;x[x.length-1-i]*=w;}return x;}
+function normalize(y,peak){let m=0;for(let i=0;i<y.length;i++)m=Math.max(m,Math.abs(y[i]));if(m>0)for(let i=0;i<y.length;i++)y[i]*=peak/m;return y;}
+document.querySelectorAll('.stopbtn').forEach(b=>b.addEventListener('click',stopSound));
+
+/* ---------- dibujo ---------- */
+function plotFrame(c,x0,x1,y0,y1,xt,yt,box){
+  const g=c.getContext('2d'),G=geom(c),{W,H,k,u,pl,pr}=G;
+  const top=box?box[0]:G.pt,bot=box?box[1]:H-G.pb;
+  const X=t=>pl+(t-x0)/(x1-x0)*(W-pl-pr),Y=v=>top+(y1-v)/(y1-y0)*(bot-top);
+  if(!box)g.clearRect(0,0,W,H);
+  g.font=u+'px '+MONO;g.lineWidth=k;g.setLineDash([]);
+  g.strokeStyle=css('--grid');
+  yt.forEach(([v])=>{g.beginPath();g.moveTo(pl,Y(v));g.lineTo(W-pr,Y(v));g.stroke();});
+  xt.forEach(([v])=>{g.beginPath();g.moveTo(X(v),top);g.lineTo(X(v),bot);g.stroke();});
+  if(y0<0&&y1>0){g.strokeStyle=css('--line');g.lineWidth=1.5*k;g.beginPath();g.moveTo(pl,Y(0));g.lineTo(W-pr,Y(0));g.stroke();}
+  g.fillStyle=css('--muted');g.textAlign='right';g.textBaseline='middle';
+  yt.forEach(([v,l])=>g.fillText(l,pl-.5*u,Y(v)));
+  g.textAlign='center';g.textBaseline='top';
+  xt.forEach(([v,l])=>g.fillText(l,X(v),bot+.5*u));
+  g.textBaseline='alphabetic';
+  const inv=px=>x0+(px-pl)/(W-pl-pr)*(x1-x0);
+  return {g,G,X,Y,inv,top,bot,k,u,W,H,pl,pr};
+}
+function clipBox(P){const {g,pl,W,pr,top,bot}=P;g.save();g.beginPath();g.rect(pl,top-2,W-pl-pr,bot-top+4);g.clip();}
+function curve(P,f,x0,x1,n,color,w){
+  const {g,X,Y,k}=P;clipBox(P);g.beginPath();
+  for(let i=0;i<=n;i++){const t=x0+(x1-x0)*i/n;const px=X(t),py=Y(f(t));i?g.lineTo(px,py):g.moveTo(px,py);}
+  g.strokeStyle=color;g.lineWidth=w*k;g.lineJoin='round';g.stroke();g.restore();
+}
+function stems(P,items,color,w,dot){
+  const {g,X,Y,k,u}=P;g.strokeStyle=color;g.fillStyle=color;g.lineWidth=w*k;
+  items.forEach(([x,y,col])=>{if(col){g.strokeStyle=col;g.fillStyle=col;}g.beginPath();g.moveTo(X(x),Y(0));g.lineTo(X(x),Y(y));g.stroke();if(dot){g.beginPath();g.arc(X(x),Y(y),.32*u,0,TAU);g.fill();}});
+}
+function bars(P,items,bw){
+  const {g,X,Y}=P;items.forEach(([x,y,col])=>{g.fillStyle=col;const x0=X(x)-bw/2;const y0=Y(0),y1=Y(y);g.fillRect(x0,Math.min(y0,y1),bw,Math.abs(y1-y0)||1);});
+}
+function label(P,txt,x,y,color,al){const {g,u}=P;g.font=u+'px '+MONO;g.fillStyle=color||css('--soft');g.textAlign=al||'left';g.textBaseline='alphabetic';g.fillText(txt,x,y);}
+
+
+/* ---------- utilidades nuevas ---------- */
+function curveGap(P,f,x0,x1,n,color,w){
+  const {g,X,Y,k}=P;clipBox(P);g.beginPath();let pen=false;
+  for(let i=0;i<=n;i++){const t=x0+(x1-x0)*i/n,v=f(t);if(!isFinite(v)){pen=false;continue;}const px=X(t),py=Y(v);if(pen)g.lineTo(px,py);else{g.moveTo(px,py);pen=true;}}
+  g.strokeStyle=color;g.lineWidth=w*k;g.lineJoin='round';g.stroke();g.restore();
+}
+function arrow(P,x,h,color,txt){
+  const {g,X,Y,k,u}=P;g.strokeStyle=color;g.fillStyle=color;g.lineWidth=2.6*k;
+  g.beginPath();g.moveTo(X(x),Y(0));g.lineTo(X(x),Y(h));g.stroke();
+  const hh=.9*u,sg=h>=0?1:-1;g.beginPath();g.moveTo(X(x),Y(h));g.lineTo(X(x)-.45*u,Y(h)+sg*hh);g.lineTo(X(x)+.45*u,Y(h)+sg*hh);g.closePath();g.fill();
+  if(txt)label(P,txt,X(x)+.7*u,Y(h)+.9*u,color);
+}
+function specBars(P,arr,x0,dx,fmax,color,w){ // arr[k] en f=x0+k·dx (solo hasta fmax)
+  const {g,X,Y,k,pl,W,pr}=P;g.strokeStyle=color;g.lineWidth=w*k;g.beginPath();
+  const cols=Math.floor(W-pl-pr),last=Math.min(arr.length-1,Math.floor((fmax-x0)/dx));
+  for(let c=0;c<cols;c++){
+    const fa=P.inv(pl+c),fb=P.inv(pl+c+1);let ia=Math.max(0,Math.floor((fa-x0)/dx)),ib=Math.min(last,Math.floor((fb-x0)/dx));if(ib<ia)ib=ia;if(ia>last)break;
+    let m=0;for(let i=ia;i<=ib;i++)if(arr[i]>m)m=arr[i];
+    g.moveTo(pl+c+.5,Y(0));g.lineTo(pl+c+.5,Y(m));
+  }
+  g.stroke();
+}
+function tk(arr,suf){return arr.map((v,i)=>[v,MINUS(fm(v,2))+(suf&&i===arr.length-1?suf:'')]);}
+function rng(a,b,s){const r=[];for(let v=a;v<=b+1e-9;v+=s)r.push(+v.toFixed(6));return r;}
+const z0=v=>Math.abs(v)<1e-9?0:v;
+const tri=(f,B)=>Math.max(0,1-Math.abs(f)/B);
+const triSum=(f,B,sp,K)=>{let s=0;for(let k=-K;k<=K;k++)s+=tri(f-k*sp,B);return s;};
+const cK=k=>k===0?'--an':Math.abs(k)===1?'--mu':Math.abs(k)===2?'--di':'--ghost';
+const fap=(f0,fs)=>Math.abs(f0-fs*Math.round(f0/fs));
+function nyq(P,sp){const {g,top,bot,k}=P;g.save();g.setLineDash([6*k,5*k]);g.strokeStyle=css('--soft');g.lineWidth=1.3*k;[-sp/2,sp/2].forEach(x=>{g.beginPath();g.moveTo(P.X(x),top);g.lineTo(P.X(x),bot);g.stroke();});g.restore();}
+function ymaxTri(B,sp,K,x0,x1){let ym=1.2;for(let i=0;i<=400;i++){const f=x0+(x1-x0)*i/400;ym=Math.max(ym,triSum(f,B,sp,K));}return Math.ceil(ym*1.1*2)/2;}
+function ytk(ym){return rng(0,Math.floor(ym),1).map(v=>[v,String(v)]);}
+function drawTri(P,B,sp,K,xr,withNyq){
+  const {g,pl,W,pr,top,bot}=P;
+  g.save();g.globalAlpha=.2;g.fillStyle=css('--bad');
+  for(let c=0;c<W-pl-pr;c++){const f=P.inv(pl+c);let n=0;for(let j=-K;j<=K;j++)if(Math.abs(f-j*sp)<B)n++;if(n>1)g.fillRect(pl+c,top,1,bot-top);}
+  g.restore();
+  for(let j=-K;j<=K;j++)curve(P,f=>tri(f-j*sp,B),xr[0],xr[1],1500,css(cK(j)),j===0?2:1.4);
+  curve(P,f=>triSum(f,B,sp,K),xr[0],xr[1],2000,css('--ink'),2.6);
+  if(withNyq)nyq(P,sp);
+}
+function drawLines(P,lines,sp,K,half,xr){
+  const {g,top,bot,X}=P;
+  g.save();g.globalAlpha=.13;g.fillStyle=css('--ok');g.fillRect(X(-half),top,X(half)-X(-half),bot-top);g.restore();
+  const ks=[];for(let j=-K;j<=K;j++)if(j!==0)ks.push(j);ks.push(0);
+  ks.forEach(j=>lines.forEach(([f,a])=>[-1,1].forEach(s=>{
+    const pos=s*f+j*sp;if(pos<xr[0]||pos>xr[1])return;
+    const col=j===0?css('--an'):(Math.abs(pos)<half-1e-9?css('--bad'):css(cK(j)));
+    stems(P,[[pos,a/2,col]],col,2.6,true);
+  })));
+  nyq(P,sp);
+}
+/* ---------- señales de prueba ---------- */
+const SIG={
+  tono:{c:[[1,1]],B:1,yr:1.3},
+  acorde:{c:[[.5,1],[1,.7],[1.5,.5]],B:1.5,yr:2.4},
+  nota:{c:[[.4,1],[.8,.5],[1.2,1/3],[1.6,.25],[2,.2]],B:2,yr:2.5}
+};
+const sigF=S=>t=>{let s=0;for(const [f,a] of S.c)s+=a*Math.cos(TAU*f*t);return s;};
+function toneBuf(comps,dur){const SR=48000,N=Math.round(SR*dur),y=new Float32Array(N);
+  comps.forEach(([f,a])=>{for(let i=0;i<N;i++)y[i]+=a*Math.cos(TAU*f*1000*i/SR);});
+  normalize(y,.45);fade(y,25,SR);return y;}
+const vis=id=>$(id).classList.contains('on');
+
+/* ====================== PARTE 1 ====================== */
+function up1(){
+  const fs=+$('fs1').value,Ts=1/fs;$('ofs1').textContent=fm(fs,1)+' kHz';
+  $('r1t').textContent=fm(Ts,3)+' ms';$('r1a').textContent=fm(Ts,3)+' ms';$('r1b').textContent=fm(fs,1)+' kHz';
+  let P=plotFrame($('c1t'),-3,3,0,1.4,tk(rng(-3,3,1),' ms'),[[0,'0'],[1,'1']]);
+  const it=[];for(let n=Math.ceil(-3/Ts-1e-9);n<=Math.floor(3/Ts+1e-9);n++)it.push([n*Ts,1]);
+  stems(P,it,css('--an'),2.4,true);
+  P=plotFrame($('c1f'),-12,12,0,9,tk(rng(-12,12,4),' kHz'),[[0,'0'],[fs,fm(fs,1)]]);
+  const it2=[];for(let k=Math.ceil(-12/fs-1e-9);k<=Math.floor(12/fs+1e-9);k++)it2.push([k*fs,fs]);
+  stems(P,it2,css('--mu'),2.4,true);
+}
+$('fs1').addEventListener('input',up1);
+
+/* ====================== PARTE 2 ====================== */
+let sig2='tono';seg('sg2',v=>{sig2=v;up2();});
+function up2(){
+  const S=SIG[sig2],xf=sigF(S),fs=+$('fs2').value,Ts=1/fs;$('ofs2').textContent=fm(fs,1)+' kHz';
+  $('r2b').textContent=fm(S.B,2)+' kHz';$('r2m').textContent=fm(fs/S.B,2);$('r2r').textContent=fm(fs/(2*S.B),2)+(fs>2*S.B?'  (> 1: bien)':'  (≤ 1: aliasing)');
+  const yr=S.yr,yt=[[-Math.round(yr),'−'+Math.round(yr)],[0,'0'],[Math.round(yr),String(Math.round(yr))]];
+  const xt=tk(rng(0,6,1),' ms');
+  let P=plotFrame($('c2a'),0,6,-yr,yr,xt,yt);
+  const {g,X,k}=P;g.save();g.strokeStyle=css('--ghost');g.lineWidth=1.2*k;
+  for(let n=0;n*Ts<=6+1e-9;n++){g.beginPath();g.moveTo(X(n*Ts),P.top);g.lineTo(X(n*Ts),P.bot);g.stroke();}g.restore();
+  curve(P,xf,0,6,1800,css('--an'),2.6);
+  P=plotFrame($('c2b'),0,6,-yr,yr,xt,yt);
+  curve(P,xf,0,6,1800,css('--ghost'),1.4);
+  const it=[];for(let n=0;n*Ts<=6+1e-9;n++)it.push([n*Ts,xf(n*Ts)]);
+  stems(P,it,css('--mu'),2.6,true);
+}
+$('fs2').addEventListener('input',up2);
+
+/* ====================== PARTE 3 ====================== */
+let mode3='tri';seg('sg3',v=>{mode3=v;up3();});
+function up3(){
+  const B=+$('B3').value,fs=+$('fs3').value;$('oB3').textContent=fm(B,1)+' kHz';$('ofs3').textContent=fm(fs,1)+' kHz';
+  $('r3a').textContent=fm(2*B,1)+' kHz';$('r3b').textContent=MINUS(fm(fs-2*B,1))+' kHz';
+  const alias=mode3==='tri'?fs<2*B:fs<2*B;$('r3c').textContent=alias?'Sí: aliasing':(fs===2*B?'Justo en el límite':'No');
+  const K=Math.min(8,Math.ceil(16/fs)+1),xr=[-16,16],xt=tk(rng(-16,16,4),' kHz');
+  let P;
+  if(mode3==='tri'){
+    const ym=ymaxTri(B,fs,K,-16,16);
+    P=plotFrame($('c3'),-16,16,0,ym,xt,ytk(ym));drawTri(P,B,fs,K,xr,true);
+  }else{
+    P=plotFrame($('c3'),-16,16,0,.62,xt,[[0,'0'],[.5,'0,5']]);
+    drawLines(P,[[B/3,.6],[2*B/3,.8],[B,1]],fs,K,fs/2,xr);
+  }
+}
+['B3','fs3'].forEach(i=>$(i).addEventListener('input',up3));
+
+/* ====================== PARTE 4 ====================== */
+$('f04').step='any';
+function up4(){
+  const fs=+$('fs4').value,f0=+$('f04').value,fa=fap(f0,fs);
+  $('ofs4').textContent=fm(fs,0)+' kHz';$('of04').textContent=fm(f0,2)+' kHz';
+  $('r4n').textContent=fm(fs/2,1)+' kHz';$('r4a').textContent=fm(fa,2)+' kHz';
+  $('r4s').textContent=f0<fs/2-1e-9?'No':(Math.abs(f0-fs/2)<1e-9?'Justo en el límite':'Sí: se pliega');
+  const K=Math.ceil(24/fs)+1;
+  let P=plotFrame($('c4f'),-24,24,0,.7,tk(rng(-24,24,8),' kHz'),[[0,'0'],[.5,'0,5']]);
+  drawLines(P,[[f0,1]],fs,K,fs/2,[-24,24]);
+  P=plotFrame($('c4t'),0,4,-1.3,1.3,tk(rng(0,4,1),' ms'),[[-1,'−1'],[0,'0'],[1,'1']]);
+  curve(P,t=>Math.cos(TAU*f0*t),0,4,3200,css('--an'),2.4);
+  curve(P,t=>Math.cos(TAU*fa*t),0,4,1600,css('--mu'),2.4);
+  const it=[];for(let n=0;n/fs<=4+1e-9;n++)it.push([n/fs,Math.cos(TAU*f0*n/fs)]);
+  stems(P,it,css('--ink'),1.2,true);
+  P=plotFrame($('c4z'),0,16,0,8.4,tk(rng(0,16,4),' kHz'),[[0,'0'],[2,'2'],[4,'4'],[6,'6'],[8,'8']]);
+  curve(P,f=>fap(f,fs),0,16,1600,css('--di'),2.4);
+  {const {g,k,X,Y}=P;g.save();g.setLineDash([6*k,5*k]);g.strokeStyle=css('--soft');g.lineWidth=1.2*k;g.beginPath();g.moveTo(P.pl,Y(fs/2));g.lineTo(P.W-P.pr,Y(fs/2));g.stroke();g.restore();
+   label(P,'fₛ/2',P.pl+.5*P.u,Y(fs/2)-.4*P.u,css('--soft'));
+   g.fillStyle=css('--mu');g.beginPath();g.arc(X(f0),Y(fa),.55*P.u,0,TAU);g.fill();}
+}
+['fs4','f04'].forEach(i=>$(i).addEventListener('input',up4));
+let run4=false;
+function tick4(){if(!run4)return;let v=+$('f04').value+.05;if(v>16)v=0;$('f04').value=v;up4();requestAnimationFrame(tick4);}
+$('sw4').addEventListener('click',()=>{run4=!run4;$('sw4').setAttribute('aria-pressed',String(run4));$('sw4').textContent=run4?'■ Parar barrido':'▶ Barrer f₀';if(run4)tick4();});
+$('a4o').addEventListener('click',()=>playBuf(toneBuf([[+$('f04').value,1]],1.2),48000));
+$('a4m').addEventListener('click',()=>playBuf(toneBuf([[fap(+$('f04').value,+$('fs4').value),1]],1.2),48000));
+
+/* ====================== PARTE 5 ====================== */
+let sig5='acorde';seg('sg5',v=>{sig5=v;up5();});
+function up5(){
+  const S=SIG[sig5],xf=sigF(S),fs=+$('fs5').value,Ts=1/fs;$('ofs5').textContent=fm(fs,1)+' kHz';
+  $('r5b').textContent=fm(S.B,2)+' kHz';
+  const N0=Math.floor(-60/Ts),N1=Math.ceil(66/Ts),xs=[];for(let n=N0;n<=N1;n++)xs.push(xf(n*Ts));
+  const xr=t=>{let s=0;for(let i=0;i<xs.length;i++)s+=xs[i]*Sa(PI*(t-(N0+i)*Ts)/Ts);return s;};
+  let e=0,p=0;for(let i=0;i<=240;i++){const t=1+4*i/240,a=xf(t),b=xr(t);e+=(a-b)*(a-b);p+=a*a;}
+  const rel=Math.sqrt(e/p);$('r5e').textContent=rel<.01?'< 1 %':fm(rel*100,0)+' %';
+  const fa=[...new Set(S.c.map(([f])=>fm(fap(f,fs),2)))];$('r5f').textContent=fa.join(' · ')+' kHz';
+  const yr=S.yr,yt=[[-Math.round(yr),'−'+Math.round(yr)],[0,'0'],[Math.round(yr),String(Math.round(yr))]];
+  let P=plotFrame($('c5t'),0,6,-yr,yr,tk(rng(0,6,1),' ms'),yt);
+  curve(P,xf,0,6,1800,css('--ghost'),4);
+  curve(P,xr,0,6,700,css('--an'),2.2);
+  const it=[];for(let n=0;n*Ts<=6+1e-9;n++)it.push([n*Ts,xf(n*Ts)]);
+  stems(P,it,css('--mu'),1.2,true);
+  const K=Math.ceil(12/fs)+1;
+  P=plotFrame($('c5f'),-12,12,0,.62,tk(rng(-12,12,4),' kHz'),[[0,'0'],[.5,'0,5']]);
+  drawLines(P,S.c.map(([f,a])=>[f,a/Math.max(...S.c.map(c=>c[1]))]),fs,K,fs/2,[-12,12]);
+}
+$('fs5').addEventListener('input',up5);
+$('a5o').addEventListener('click',()=>playBuf(toneBuf(SIG[sig5].c,1.4),48000));
+$('a5r').addEventListener('click',()=>{const fs=+$('fs5').value;playBuf(toneBuf(SIG[sig5].c.map(([f,a])=>[fap(f,fs),a]),1.4),48000);});
+
+/* ====================== PARTE 6 ====================== */
+let fs6=8,aa6=0;seg('fs6',v=>{fs6=+v;up6();});seg('aa6',v=>{aa6=+v;up6();});
+const fch=t=>0.2+11.8*t/3;
+const fapS=(f,fs,aa)=>aa?(f<fs/2?f:NaN):fap(f,fs);
+function up6(){
+  const tc=(fs6/2-.2)/11.8*3;$('r6t').textContent=fm(tc,2)+' s';
+  $('r6f').textContent=aa6?'No: se corta, no se pliega':'Sí: se pliega';
+  const P=plotFrame($('c6'),0,3,0,12.5,tk(rng(0,3,.5),' s'),tk(rng(0,12,2),''));
+  curve(P,fch,0,3,300,css('--ghost'),4);
+  const {g,Y,k}=P;g.save();g.setLineDash([6*k,5*k]);g.strokeStyle=css('--soft');g.lineWidth=1.2*k;g.beginPath();g.moveTo(P.pl,Y(fs6/2));g.lineTo(P.W-P.pr,Y(fs6/2));g.stroke();g.restore();
+  label(P,'fₛ/2',P.pl+.5*P.u,Y(fs6/2)-.4*P.u,css('--soft'));
+  curveGap(P,t=>fapS(fch(t),fs6,aa6),0,3,1500,css('--an'),2.8);
+}
+function chirp(aa,sampled){
+  const SR=48000,T=3,N=SR*T,y=new Float32Array(N);let ph=0,amp=1;
+  for(let i=0;i<N;i++){const f=fch(i/SR);let fa=f,ta=1;
+    if(sampled){fa=fap(f,fs6);if(aa&&f>=fs6/2)ta=0;}
+    amp+=(ta-amp)*.002;ph+=TAU*fa*1000/SR;y[i]=amp*Math.sin(ph);}
+  normalize(y,.4);fade(y,40,SR);return y;
+}
+$('a6o').addEventListener('click',()=>playBuf(chirp(0,false),48000));
+$('a6m').addEventListener('click',()=>playBuf(chirp(aa6,true),48000));
+
+/* ====================== PARTE 7 ====================== */
+seg('k7',v=>{$('sub7a').classList.toggle('on',v==='lim');$('sub7b').classList.toggle('on',v==='banda');if(v==='lim')up7a();else up7b();});
+function up7a(){
+  const ph=+$('ph7').value;$('oph7').textContent=ph+'°';
+  const c=z0(Math.cos(ph*PI/180));
+  $('r7s').textContent=MINUS(fm(c,2)+', '+fm(z0(-c),2)+', '+fm(c,2))+' …';$('r7a').textContent=fm(Math.abs(c),2)+'  (original: 1)';
+  const P=plotFrame($('c7t'),0,4,-1.3,1.3,tk(rng(0,4,1),' ms'),[[-1,'−1'],[0,'0'],[1,'1']]);
+  curve(P,t=>Math.cos(TAU*t-ph*PI/180),0,4,1600,css('--an'),3.6);
+  curve(P,t=>c*Math.cos(TAU*t),0,4,1600,css('--mu'),2);
+  const it=[];for(let n=0;n*.5<=4+1e-9;n++)it.push([n*.5,Math.cos(PI*n-ph*PI/180)]);
+  stems(P,it,css('--ink'),1.4,true);
+}
+$('ph7').addEventListener('input',up7a);
+const gB=f=>tri(Math.abs(f)-9.5,.5);
+function bandOK(fs){for(let m=-80;m<=80;m++)if(Math.abs(19+m*fs)<1-1e-9)return false;return fs>=1;}
+function up7b(){
+  const fs=+$('fs7').value;$('ofs7').textContent=fm(fs,1)+' kHz';
+  const ok=bandOK(fs);$('r7c').textContent=ok?'No: se puede recuperar':'Sí: aliasing';
+  const parts=['≥ 20'];for(let m=1;m<=9;m++)parts.unshift(m===9?'2':fm(20/(m+1),2)+'–'+fm(18/m,2));$('r7v').textContent=parts.join('; ');
+  const K=Math.min(18,Math.ceil(34/fs)),sum=f=>{let s=0;for(let k=-K;k<=K;k++)s+=gB(f-k*fs);return s;};
+  let ym=1.2;for(let i=0;i<=1500;i++)ym=Math.max(ym,sum(-24+48*i/1500));ym=Math.ceil(ym*1.1*2)/2;
+  const P=plotFrame($('c7b'),-24,24,0,ym,tk(rng(-24,24,6),' kHz'),ytk(ym));
+  const {g,pl,W,pr,top,bot}=P;g.save();g.globalAlpha=.22;g.fillStyle=css('--bad');
+  for(let c=0;c<W-pl-pr;c++){const f=P.inv(pl+c);let n=0;for(let k=-K;k<=K;k++)if(gB(f-k*fs)>1e-9)n++;if(n>1)g.fillRect(pl+c,top,1,bot-top);}
+  g.restore();
+  for(let k=-K;k<=K;k++)curve(P,f=>gB(f-k*fs),-24,24,2400,css(cK(k)),k===0?2:1.2);
+  curve(P,sum,-24,24,3000,css('--ink'),2.4);
+}
+$('fs7').addEventListener('input',up7b);
+
+/* ====================== PARTE 8 ====================== */
+let k8='cd';
+const APP={cd:{B:20,min:30,max:60,step:.1,v:44.1,xr:70,st:20,txt:'El oído humano llega a unos 20 kHz. Con B = 20 kHz harían falta más de 40 kHz. El CD usa 44,1 kHz: sobran 4,1 kHz de banda de guarda (guard band) para que el filtro antialiasing pueda pasar de dejar pasar a cortar sin ser ideal.'},
+  tel:{B:3.4,min:4,max:16,step:.1,v:8,xr:20,st:4,txt:'La voz es inteligible hasta unos 3,4 kHz. La telefonía fija usa 8 kHz: más que 2B = 6,8 kHz, con 1,2 kHz de banda de guarda. Baja fₛ por debajo de 6,8 kHz y verás aparecer el solape.'}};
+function setApp(v){const A=APP[v];const s=$('fs8');s.min=A.min;s.max=A.max;s.step=A.step;s.value=A.v;$('t8').innerHTML=A.txt.replace('banda de guarda (guard band)','<b>banda de guarda (guard band)</b>');}
+seg('k8',v=>{k8=v;$('sub8a').classList.toggle('on',v!=='img');$('sub8b').classList.toggle('on',v==='img');if(v==='img')up8i();else{setApp(v);up8();}});
+function up8(){
+  const A=APP[k8],fs=+$('fs8').value,B=A.B;$('ofs8').textContent=fm(fs,1)+' kHz';
+  $('r8b').textContent=fm(B,1)+' kHz';$('r8g').textContent=MINUS(fm(fs-2*B,1))+' kHz';$('r8s').textContent=fs<2*B?'Sí: aliasing':'No';
+  const K=Math.ceil(A.xr/fs)+1,xr=[-A.xr,A.xr],ym=ymaxTri(B,fs,K,-A.xr,A.xr);
+  const P=plotFrame($('c8'),-A.xr,A.xr,0,ym,tk(rng(-A.xr+(A.xr%A.st),A.xr,A.st),' kHz'),ytk(ym));
+  drawTri(P,B,fs,K,xr,true);
+}
+$('fs8').addEventListener('input',up8);
+/* imagen */
+const NI=256,ORIG=new Float32Array(NI*NI);
+for(let y=0;y<NI;y++)for(let x=0;x<NI;x++){const dx=x-128,dy=y-128;ORIG[y*NI+x]=.5+.5*Math.cos(TAU*0.000977*(dx*dx+dy*dy));}
+function putGray(c,arr){const g=c.getContext('2d'),im=g.createImageData(NI,NI);for(let i=0;i<arr.length;i++){const v=Math.round(255*Math.min(1,Math.max(0,arr[i])));im.data[4*i]=im.data[4*i+1]=im.data[4*i+2]=v;im.data[4*i+3]=255;}g.putImageData(im,0,0);}
+function up8i(){
+  const D=+$('d8').value;$('od8').textContent=String(D);
+  const a=new Float32Array(NI*NI),b=new Float32Array(NI*NI);
+  for(let by=0;by<NI;by+=D)for(let bx=0;bx<NI;bx+=D){
+    const cy=Math.min(NI-1,by+(D>>1)),cx=Math.min(NI-1,bx+(D>>1));const va=ORIG[cy*NI+cx];
+    let s=0,n=0;for(let y=by;y<Math.min(NI,by+D);y++)for(let x=bx;x<Math.min(NI,bx+D);x++){s+=ORIG[y*NI+x];n++;}
+    const vb=s/n;
+    for(let y=by;y<Math.min(NI,by+D);y++)for(let x=bx;x<Math.min(NI,bx+D);x++){a[y*NI+x]=va;b[y*NI+x]=vb;}
+  }
+  putGray($('i0'),ORIG);putGray($('i1'),a);putGray($('i2'),b);
+  $('cap1').textContent='Sin filtro: un píxel de cada '+D+(D>1?' (aparecen anillos falsos)':'');
+  $('cap2').textContent='Con filtro: promedio de cada bloque '+D+' × '+D;
+}
+$('d8').addEventListener('input',up8i);
+
+/* ====================== PARTE 9: juego ====================== */
+const GT=(c,x0,x1,y1,xs,yt)=>plotFrame(c,x0,x1,0,y1,xs,yt);
+const QS=[
+ {q:'Una señal tiene ancho de banda B = 3 kHz (figura). ¿Qué frecuencia de muestreo necesitas para evitar el aliasing?',
+  fig:c=>{const P=GT(c,-8,8,1.3,tk(rng(-8,8,4),' kHz'),[[0,'0'],[1,'1']]);curve(P,f=>tri(f,3),-8,8,800,css('--an'),2.8);label(P,'X(f), B = 3 kHz',P.pl+.5*P.u,P.top+1.1*P.u,css('--soft'));},
+  o:['fₛ = 3 kHz','fₛ = 6 kHz exactamente','Más de 6 kHz','Solo 12 kHz'],ok:2,
+  ex:'Hace falta fₛ > 2B = 6 kHz, con desigualdad estricta. En la práctica se deja margen (banda de guarda). 12 kHz también valdría, pero no es la única opción.'},
+ {q:'Un tono de 7 kHz se muestrea a fₛ = 10 kHz. ¿Qué frecuencia aparente se observa?',
+  fig:c=>{const P=GT(c,-24,24,.7,tk(rng(-24,24,8),' kHz'),[[0,'0'],[.5,'0,5']]);drawLines(P,[[7,1]],10,3,5,[-24,24]);},
+  o:['7 kHz','3 kHz','5 kHz','17 kHz'],ok:1,
+  ex:'La copia k = 1 del tono en −7 kHz cae en −7 + 10 = 3 kHz, dentro de la banda útil (−5, 5) kHz. Así f_ap = |7 − 10| = 3 kHz.'},
+ {q:'En la figura, B = 3 kHz y fₛ = 5 kHz. ¿Se solapan las copias?',
+  fig:c=>{const P=GT(c,-12,12,3,tk(rng(-12,12,4),' kHz'),ytk(3));drawTri(P,3,5,3,[-12,12],true);},
+  o:['No, porque fₛ > B','Sí, porque fₛ < 2B = 6 kHz','Solo si la señal es un tono','No: el espectro es triangular'],ok:1,
+  ex:'Cada copia ocupa de −3 a 3 kHz y están separadas 5 kHz: se pisan 1 kHz alrededor de cada punto medio (±2,5 kHz). La condición es fₛ > 2B, no fₛ > B.'},
+ {q:'Duplicas fₛ. ¿Qué ocurre con la separación entre copias del espectro Xₛ(f)?',
+  fig:null,o:['Se reduce a la mitad','Se duplica','No cambia','Las copias desaparecen'],ok:1,
+  ex:'Las copias están en k·fₛ. Con fₛ doble, quedan el doble de separadas y es más difícil que se toquen: por eso muestrear más rápido aleja el aliasing.'},
+ {q:'¿Por qué el filtro antialiasing va ANTES de muestrear?',
+  fig:null,o:['Para amplificar la señal','Porque una vez muestreadas, las frecuencias que se han mezclado ya no se pueden separar','Para aumentar fₛ','Para que la señal sea periódica'],ok:1,
+  ex:'Después de muestrear, una componente de 5 kHz y otra de 3 kHz (con fₛ = 8 kHz) son indistinguibles. Hay que eliminar lo que sobra antes de que se mezcle.'},
+ {q:'Muestreas sen(2π·1000·t) exactamente a fₛ = 2 kHz (figura). ¿Qué ocurre?',
+  fig:c=>{const Q=plotFrame(c,0,4,-1.3,1.3,tk(rng(0,4,1),' ms'),[[-1,'−1'],[0,'0'],[1,'1']]);curve(Q,t=>Math.sin(TAU*t),0,4,1600,css('--an'),2.8);stems(Q,rng(0,4,.5).map(t=>[t,0]),css('--mu'),2,true);},
+  o:['Se recupera perfectamente','Todas las muestras son 0','Las muestras alternan +1 y −1','Se recupera con amplitud doble'],ok:1,
+  ex:'Las muestras caen justo en los ceros del seno: sen(πn) = 0. Por eso el teorema exige fₛ > 2B, estricta.'},
+ {q:'Si xₛ(t) = x(t)·s(t), ¿qué operación se hace con los espectros?',
+  fig:null,o:['Producto X(f)·S(f)','Convolución X(f) ∗ S(f): copia X(f) en cada k·fₛ','Suma X(f) + S(f)','Derivada de X(f)'],ok:1,
+  ex:'Producto en el tiempo es convolución en frecuencia. Convolucionar con un peine de deltas (S(f) = fₛΣδ(f − k·fₛ)) pone una copia de X(f) en cada k·fₛ.'},
+ {q:'El CD muestrea a 44,1 kHz. ¿Cuál es la frecuencia máxima que puede representar sin aliasing?',
+  fig:null,o:['44,1 kHz','22,05 kHz','88,2 kHz','20 kHz exactamente'],ok:1,
+  ex:'fₛ/2 = 22,05 kHz. Como el oído llega a unos 20 kHz, sobran 2,05 kHz de margen en cada lado para que el filtro antialiasing no tenga que ser ideal.'}
+];
+let gi=0,gScore=0,gDone=false;
+function gFig(){
+  if(gi>=QS.length)return;const it=QS[gi],c=$('gcan');
+  if(!it.fig){c.hidden=true;return;}
+  c.hidden=false;c.getContext('2d').clearRect(0,0,c.width,c.height);it.fig(c);
+}
+function gShow(){
+  const it=QS[gi];gDone=false;
+  $('gprog').textContent='Pregunta '+(gi+1)+' de '+QS.length;$('gscore').textContent='Aciertos: '+gScore;$('gbar').style.width=(gi/QS.length*100)+'%';
+  $('gq').innerHTML='<p></p>';$('gq').firstChild.textContent=it.q;gFig();
+  const box=$('gans');box.innerHTML='';
+  it.o.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.addEventListener('click',()=>gAns(i));box.appendChild(b);});
+  $('gfb').hidden=true;$('gex').hidden=true;$('gnext').hidden=true;
+}
+function gAns(i){
+  if(gDone)return;gDone=true;const it=QS[gi],ok=i===it.ok;if(ok)gScore++;
+  [...$('gans').children].forEach((b,j)=>{b.disabled=true;if(j===it.ok)b.classList.add('right');else if(j===i)b.classList.add('wrong');});
+  $('gfb').hidden=false;$('gfb').className='fb '+(ok?'ok':'no');$('gfb').textContent=ok?'Correcto.':'No exactamente.';
+  $('gex').hidden=false;$('gex').textContent=it.ex;$('gscore').textContent='Aciertos: '+gScore;
+  $('gnext').hidden=false;$('gnext').textContent=gi===QS.length-1?'Ver resultado':'Siguiente';
+}
+$('gnext').addEventListener('click',()=>{
+  if(gi>=QS.length){gi=0;gScore=0;gShow();return;}
+  gi++;
+  if(gi<QS.length){gShow();return;}
+  $('gbar').style.width='100%';$('gcan').hidden=true;$('gans').innerHTML='';$('gfb').hidden=true;$('gex').hidden=true;
+  const n=gScore,tot=QS.length;
+  $('gq').innerHTML='<p></p>';$('gq').firstChild.textContent='Has acertado '+n+' de '+tot+'. '+(n===tot?'El La dice: ¡muestreo perfecto!':n>=6?'El La dice: casi perfecto; repasa las explicaciones de las que has fallado.':'El La dice: vuelve a las partes 3 y 4 y prueba otra vez.');
+  $('gnext').textContent='Volver a empezar';gi=QS.length;$('gnext').hidden=false;
+});
+
+/* ====================== PARTE 10 ====================== */
+function up10(){
+  const fs=+$('fs10').value,Bh=2/fs;$('ofs10').textContent=fm(fs,1)+' kHz';
+  $('r10b').textContent=fm(Bh,3);$('r10s').textContent=Bh>.5+1e-9?'Sí: aliasing':(Math.abs(Bh-.5)<1e-9?'Justo en el límite':'No');
+  const K=4,ym=ymaxTri(Bh,1,K,-2,2);
+  const P=plotFrame($('c10'),-2,2,0,ym,tk(rng(-2,2,.5),' f̂'),ytk(ym));
+  drawTri(P,Bh,1,K,[-2,2],true);
+}
+$('fs10').addEventListener('input',up10);
+
+/* ====================== arranque ====================== */
+function redrawAll(){
+  up1();up2();up3();up4();up5();up6();
+  if(vis('sub7a'))up7a();else up7b();
+  if(vis('sub8a'))up8();else up8i();
+  gFig();up10();
+}
+setApp('cd');gShow();redrawAll();
+new MutationObserver(redrawAll).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redrawAll);}catch(e){}
+window.addEventListener('resize',()=>{clearTimeout(window.__rz);window.__rz=setTimeout(redrawAll,150);});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(redrawAll);
+})();
+
+</script>
+</body></html>
