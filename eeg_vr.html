@@ -1,0 +1,1034 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light}body{margin:0;font:14px sans-serif}[hidden]{display:none!important}</style><title>Emociones en realidad virtual</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Concepto: una sola página-guion en 9 partes. Cada tipo de señal tiene su color Y su forma de trazo (línea, escalera, palitos, palitos con niveles), para no depender solo del color. */
+:root{
+  --bg:#EEF0F3; --panel:#FFFFFF; --ink:#14213D; --soft:#4A5568; --muted:#6B7587; --line:#D9DDE4; --scope:#F7F8FA;
+  --an:#2a78d6;  /* analógica */
+  --mu:#d9591f;  /* muestreada */
+  --cu:#0e8a78;  /* cuantizada */
+  --di:#6a3fb5;  /* digital */
+  --ghost:#B8C2D0; --grid:#E3E7EE; --ok:#1c7c4a; --ok-bg:#E4F4EA; --bad:#b3341f; --bad-bg:#FDEEE7; --tip-bg:#EAF1FB;
+  --sans:'IBM Plex Sans','Segoe UI',Arial,sans-serif; --mono:'IBM Plex Mono','Courier New',monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1422; --panel:#161F31; --ink:#E7EBF3; --soft:#B3BCCB; --muted:#8F9BAF; --line:#2A3650; --scope:#0F1728;
+    --an:#5b9df0; --mu:#f08a57; --cu:#3fc4ad; --di:#a58be8;
+    --ghost:#44526B; --grid:#1E2A42; --ok:#5fcf93; --ok-bg:#12301f; --bad:#f28a76; --bad-bg:#3A2418; --tip-bg:#13233b; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1422; --panel:#161F31; --ink:#E7EBF3; --soft:#B3BCCB; --muted:#8F9BAF; --line:#2A3650; --scope:#0F1728;
+  --an:#5b9df0; --mu:#f08a57; --cu:#3fc4ad; --di:#a58be8;
+  --ghost:#44526B; --grid:#1E2A42; --ok:#5fcf93; --ok-bg:#12301f; --bad:#f28a76; --bad-bg:#3A2418; --tip-bg:#13233b; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg); color:var(--ink); font-family:var(--sans); font-size:16px; line-height:1.55; margin:0;
+  padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px)); padding-block:0}
+.wrap{max-width:1180px; margin:0 auto; padding-block:28px 56px; display:flex; flex-direction:column; gap:26px}
+header{display:flex; flex-direction:column; gap:8px}
+.eyebrow{font-family:var(--mono); font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--an)}
+h1{font-size:clamp(28px,4.4vw,42px); font-weight:600; margin:0; text-wrap:balance; line-height:1.12}
+header p{margin:0; color:var(--soft); max-width:68ch}
+nav.toc{display:flex; flex-wrap:wrap; gap:8px}
+nav.toc a{font:500 14px var(--sans); color:var(--ink); text-decoration:none; padding:6px 12px; border:1px solid var(--line); border-radius:999px; background:var(--panel)}
+nav.toc a:hover{border-color:var(--an)}
+nav.toc a:focus-visible{outline:3px solid var(--an); outline-offset:2px}
+section.lab{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:24px; display:flex; flex-direction:column; gap:20px; scroll-margin-top:12px}
+.parte{font-family:var(--mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted)}
+h2{font-size:24px; margin:2px 0 6px; font-weight:600; text-wrap:balance; line-height:1.2}
+h3{font-size:16px; margin:0; font-weight:600}
+.lead{margin:0; color:var(--soft); max-width:72ch}
+.lead b, .note b{color:var(--ink); font-weight:600}
+.note{margin:0; font-size:14px; color:var(--soft); max-width:80ch}
+code,.m{font-family:var(--mono); font-size:.94em}
+/* tarjetas de motivación */
+.why{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px}
+.why div{background:var(--scope); border:1px solid var(--line); border-radius:8px; padding:14px 16px; min-width:0}
+.why p{margin:4px 0 0; font-size:14px; color:var(--soft)}
+/* controles */
+.ctrlbar{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:16px 24px; align-items:start}
+.field{display:flex; flex-direction:column; gap:6px; min-width:0}
+.field label,.field .lbl{font-size:13px; font-weight:500; color:var(--soft); display:flex; justify-content:space-between; gap:8px}
+.field output{font-family:var(--mono); color:var(--ink); font-variant-numeric:tabular-nums}
+input[type=range]{width:100%; accent-color:var(--an)}
+.seg{display:flex; flex-wrap:wrap; gap:6px}
+.seg button{font:500 14px var(--sans); padding:7px 12px; border-radius:6px; border:1px solid var(--line); background:var(--scope); color:var(--ink); cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink); color:var(--panel); border-color:var(--ink)}
+button.btn{font:600 14px var(--sans); padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--ink); cursor:pointer}
+button.btn.primary{background:var(--an); color:#fff; border-color:var(--an)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--an); outline-offset:2px}
+.readout{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px}
+.readout div{background:var(--scope); border:1px solid var(--line); border-radius:6px; padding:8px 10px; display:flex; flex-direction:column; min-width:0}
+.readout span{font-size:12px; color:var(--muted)}
+.readout b{font-family:var(--mono); font-weight:500; font-size:17px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere}
+/* cuatro señales */
+.colh{display:grid; grid-template-columns:1fr 1fr; gap:16px; font-family:var(--mono); font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:-8px}
+.four{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+.pn{display:flex; flex-direction:column; gap:8px; min-width:0}
+.pn .hd{display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap}
+.pn .nm{display:flex; align-items:center; gap:8px; font-weight:600}
+.pn .sw{width:22px; height:4px; border-radius:2px; display:inline-block}
+.chips{display:flex; gap:6px; flex-wrap:wrap}
+.chip{font-size:12px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--soft); background:var(--scope); white-space:nowrap}
+canvas{width:100%; height:auto; background:var(--scope); border:1px solid var(--line); border-radius:6px; display:block; max-width:100%}
+.pn .lis{align-self:flex-start}
+/* predicciones y retos */
+.predict{background:var(--tip-bg); border:1px solid var(--line); border-radius:8px; padding:16px; display:flex; flex-direction:column; gap:10px}
+.predict .tag{font-family:var(--mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--an)}
+.predict .pq{margin:0; font-weight:500}
+.opts{display:flex; flex-direction:column; gap:6px}
+.opts label{display:flex; gap:10px; align-items:flex-start; font-size:15px; cursor:pointer; padding:6px 8px; border-radius:6px; border:1px solid transparent}
+.opts label:hover{border-color:var(--line)}
+.opts input{margin-top:4px; width:16px; height:16px; accent-color:var(--an); flex:none}
+.opts label.right{background:var(--ok-bg); border-color:var(--ok)}
+.opts label.wrong{background:var(--bad-bg); border-color:var(--bad)}
+.fb{margin:0; font-weight:600; font-size:15px}
+.fb.ok{color:var(--ok)} .fb.no{color:var(--bad)}
+.expl{margin:0; font-size:14px; color:var(--soft); max-width:80ch}
+.predict .row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+/* tabla de muestras */
+.tbl{overflow-x:auto; border:1px solid var(--line); border-radius:6px}
+table.v{border-collapse:collapse; font-family:var(--mono); font-size:13px; font-variant-numeric:tabular-nums; width:100%}
+table.v th,table.v td{padding:5px 9px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap}
+table.v th{color:var(--muted); font-weight:500; text-align:left}
+table.v tr:last-child td,table.v tr:last-child th{border-bottom:none}
+table.v td.sel,table.v th.sel{background:var(--tip-bg); color:var(--mu); font-weight:500}
+.eq{font-family:var(--mono); font-size:15px; background:var(--scope); border:1px solid var(--line); border-radius:6px; padding:8px 12px; overflow-wrap:anywhere}
+/* operaciones */
+.two{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+.legend{display:flex; gap:14px; flex-wrap:wrap; font-size:13px; color:var(--soft)}
+.legend i{display:inline-block; width:18px; height:3px; vertical-align:middle; margin-right:5px; border-radius:2px}
+/* imagen */
+.imgrow{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr); gap:16px; align-items:start}
+.imgrow figure{margin:0; display:flex; flex-direction:column; gap:6px; min-width:0}
+.imgrow figcaption{font-size:13px; color:var(--soft)}
+.imgrow canvas{image-rendering:pixelated; aspect-ratio:1; touch-action:none}
+#idig{cursor:crosshair}
+.mat{display:grid; gap:2px; font-family:var(--mono); font-size:12px; font-variant-numeric:tabular-nums}
+.mat div{display:flex; align-items:center; justify-content:center; height:30px; border-radius:3px; min-width:0}
+.mat .ix{color:var(--muted); font-size:11px}
+.mat .c{outline:2px solid var(--mu); outline-offset:-2px}
+/* juego */
+.game{display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:20px; align-items:start}
+.q-card{background:var(--scope); border:1px solid var(--line); border-radius:8px; padding:16px; min-height:120px; display:flex; flex-direction:column; justify-content:center}
+.q-card p{margin:0; font-size:17px}
+.answers{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.answers button{font:600 15px var(--sans); padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; text-align:left; display:flex; align-items:center; gap:8px}
+.answers button:disabled{cursor:default; opacity:.9}
+.answers button .sw{width:14px; height:14px; border-radius:50%; flex:none}
+.answers button.right{background:var(--ok-bg); border-color:var(--ok)}
+.answers button.wrong{background:var(--bad-bg); border-color:var(--bad)}
+.prog{font-family:var(--mono); font-size:13px; color:var(--muted); display:flex; justify-content:space-between; gap:8px}
+.bar{height:6px; background:var(--line); border-radius:3px; overflow:hidden}
+.bar i{display:block; height:100%; background:var(--an); width:0; transition:width .25s}
+/* adelanto */
+.teaser{border:1px dashed var(--muted); border-radius:10px; padding:16px; display:flex; flex-direction:column; gap:14px}
+.teaser .tg{font-family:var(--mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--mu)}
+.teaser h3{font-size:18px}
+footer{font-size:13px; color:var(--muted)}
+@media (max-width:860px){
+  .four,.two,.game,.imgrow{grid-template-columns:1fr}
+  .colh{display:none}
+  .answers{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){ *{transition:none!important} }
+:root{ --la-fill:#FFE8A3; --la-line:#14213D; --la-wave:#d9591f; }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --la-fill:#F2D27A; --la-line:#0E1422; --la-wave:#f08a57; } }
+:root[data-theme="dark"]{ --la-fill:#F2D27A; --la-line:#0E1422; --la-wave:#f08a57; }
+/* mascota La */
+.la{display:flex; align-items:center; gap:12px; background:var(--scope); border:1px solid var(--line); border-left:4px solid var(--mu); border-radius:8px; padding:10px 14px}
+.la-av{width:44px; height:44px; flex:none}
+.la p{margin:0; font-size:15px; color:var(--soft)}
+.la p b{color:var(--ink)}
+/* deslizadores de armónicos */
+.hs{display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px 16px}
+.hs .field label{font-family:var(--mono); font-size:12px}
+.stopbtn{font:600 14px var(--sans); padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--ink); cursor:pointer}
+.legend .btn,.legend .stopbtn{margin-left:auto}
+.legend .btn+.stopbtn{margin-left:0}
+.pn canvas,.lab>canvas{touch-action:manipulation}
+.tbl{max-width:100%}
+.chain{display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px}
+.bx{border:2px solid var(--line); border-radius:8px; padding:10px 14px; background:var(--scope); font-family:var(--mono); font-size:15px; text-align:center}
+.bx.on{border-color:var(--mu); background:var(--tip-bg); color:var(--ink); font-weight:500}
+.bx.off{border-style:dashed; color:var(--muted); font-size:13px}
+.ar{font-size:20px; color:var(--muted)}
+.sub{display:none; flex-direction:column; gap:14px} .sub.on{display:flex}
+canvas.px{image-rendering:pixelated; aspect-ratio:1; max-width:100%}
+.imgs{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px}
+.imgs figure{margin:0; display:flex; flex-direction:column; gap:6px; min-width:0} .imgs figcaption{font-size:13px; color:var(--soft)}
+@media (max-width:860px){.imgs{grid-template-columns:1fr}}
+
+/* ---- aspecto de monitor de laboratorio: un solo tema oscuro, elegido a propósito ---- */
+:root:root:root{
+  --bg:#070C14; --panel:#0E1622; --ink:#E6EDF5; --soft:#A9B6C6; --muted:#7F8DA0; --line:#1F2D41; --scope:#09111B;
+  --an:#4fa3ff; --mu:#ff9a5c; --cu:#38d6b5; --di:#b39cff; --ghost:#34445A; --grid:#142031;
+  --ok:#5fd38d; --ok-bg:#0f2b1d; --bad:#ff7a6b; --bad-bg:#3a1e18; --tip-bg:#0f1e33;
+  --la-fill:#F2D27A; --la-line:#0E1422; --la-wave:#ff9a5c; --glow:#38d6b5; color-scheme:dark;
+}
+h1{letter-spacing:-.01em}
+.eyebrow{color:var(--cu)}
+section.lab{box-shadow:0 0 0 1px rgba(56,214,181,.04), 0 10px 30px rgba(0,0,0,.35)}
+.live{display:inline-flex; align-items:center; gap:6px; font-family:var(--mono); font-size:12px; color:var(--cu); letter-spacing:.08em}
+.live i{width:8px; height:8px; border-radius:50%; background:var(--bad); box-shadow:0 0 8px var(--bad); animation:pulse 1.2s infinite}
+.live.off i{background:var(--muted); box-shadow:none; animation:none}
+@keyframes pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion: reduce){.live i{animation:none}}
+.mon{display:grid; grid-template-columns:minmax(0,2.2fr) minmax(0,1fr); gap:16px; align-items:start}
+.side{display:flex; flex-direction:column; gap:12px; min-width:0}
+canvas.sq{aspect-ratio:1}
+.quad{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px}
+.card{background:var(--scope); border:1px solid var(--line); border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:8px; min-width:0}
+.card h3{margin:0; font-size:15px}
+.card select,.field select,.field input[type=number]{font:500 14px var(--sans); background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:6px 8px}
+.bands{display:flex; flex-wrap:wrap; gap:6px 14px; font-size:13px; color:var(--soft)}
+.bands i{display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px}
+.upl{display:flex; flex-wrap:wrap; gap:10px; align-items:center}
+@media (max-width:860px){.mon,.quad{grid-template-columns:1fr}}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="la" viewBox="0 0 48 48">
+    <path d="M24 17c-5-3 5-6 0-9s5-6 0-8" transform="translate(0 4)" fill="none" stroke="var(--la-wave)" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="24" cy="6" r="2.6" fill="var(--la-wave)"/>
+    <circle cx="24" cy="31" r="15" fill="var(--la-fill)" stroke="var(--la-line)" stroke-width="2"/>
+    <circle cx="19" cy="29" r="2.1" fill="var(--la-line)"/><circle cx="29" cy="29" r="2.1" fill="var(--la-line)"/>
+    <path d="M19.5 35.5q4.5 3.5 9 0" fill="none" stroke="var(--la-line)" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
+</svg>
+
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Señales y Sistemas · Laboratorio de investigación</span>
+    <h1>Leer emociones en realidad virtual</h1>
+    <p>Una persona se pone unas gafas de realidad virtual y un casco de electroencefalografía (EEG). Le enseñamos una playa al atardecer, una montaña rusa, un aula donde alguien insulta a un compañero o una sala del Museo del Prado. ¿Se nota en su cerebro? Con lo que has aprendido este curso (filtros, correlación, densidad espectral y DFT) vas a analizar su EEG en directo, como en un laboratorio de verdad.</p>
+    <p class="note"><b>Importante:</b> las señales de esta página son <b>simuladas</b> con un modelo sencillo que imita EEG real (bandas, parpadeos, interferencia de la red). Sirven para aprender el método, no para sacar conclusiones sobre personas reales.</p>
+    <nav class="toc" aria-label="Partes del laboratorio">
+      <a href="#s0">El experimento</a><a href="#s1">1 · Monitor</a><a href="#s2">2 · Limpiar</a><a href="#s3">3 · Bandas</a><a href="#s4">4 · Ojos cerrados</a><a href="#s5">5 · Mapa</a><a href="#s6">6 · Emoción</a><a href="#s7">7 · Conectividad</a><a href="#s8">8 · Reto</a><a href="#s9">9 · De verdad</a>
+    </nav>
+  </header>
+
+  <!-- 0 -->
+  <section class="lab" id="s0" aria-labelledby="h0">
+    <div><h2 id="h0">El experimento</h2>
+      <p class="lead">El casco tiene <b>8 electrodos</b> colocados según el <b>sistema internacional 10-20</b>: Fp (frontopolar), F (frontal), C (central) y O (occipital); los impares a la izquierda y los pares a la derecha. Cada electrodo mide una tensión de unos pocos microvoltios (µV), y el amplificador la muestrea a <b>fₛ = 256 Hz</b>.</p></div>
+    <div class="two">
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--cu)"></i>Electrodos vistos desde arriba (la nariz arriba)</span><span class="chip">sistema 10-20</span></div>
+        <canvas id="c0" class="sq" width="600" height="600" role="img" aria-label="Posición de los electrodos"></canvas></div>
+      <div class="why" style="grid-template-columns:1fr">
+        <div><h3>Las bandas del EEG</h3><p>Por convenio, el espectro del EEG se divide en bandas: <b>delta</b> (1–4 Hz, sueño profundo), <b>theta</b> (4–8 Hz, somnolencia y memoria), <b>alfa</b> (8–13 Hz, relajación con ojos cerrados), <b>beta</b> (13–30 Hz, atención y activación) y <b>gamma</b> (30–45 Hz).</p></div>
+        <div><h3>¿Por qué 256 Hz?</h3><p>Nos interesa hasta unos 45 Hz. Con fₛ = 256 Hz, la frecuencia de Nyquist es 128 Hz: sobra margen, y la interferencia de 50 Hz de la red eléctrica también queda dentro.</p></div>
+        <div><h3>Lo que vas a usar</h3><p>Filtros (parte 2), correlación (partes 2 y 7), DFT y densidad espectral (partes 3 a 6). Nada nuevo: solo aplicarlo.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 1 -->
+  <section class="lab" id="s1" aria-labelledby="h1b">
+    <div><span class="parte">Parte 1</span><h2 id="h1b">El monitor en directo</h2>
+      <p class="lead">Las 8 señales se dibujan en tiempo real, como en el monitor del laboratorio. Elige qué ve la persona en las gafas y fíjate en cómo cambian las trazas. Los cambios tardan unos segundos en notarse, como en la realidad, y los análisis de las partes siguientes usan los últimos 8 s: dales tiempo.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><span class="lbl">Escena de realidad virtual</span>
+        <div class="seg sc" id="sg1"><button type="button" data-v="neutra" aria-pressed="true">Sala neutra</button><button type="button" data-v="playa" aria-pressed="false">Playa</button><button type="button" data-v="montana" aria-pressed="false">Montaña rusa</button><button type="button" data-v="aula" aria-pressed="false">Aula con acoso verbal</button><button type="button" data-v="prado" aria-pressed="false">Sala del Prado</button></div></div>
+      <div class="field"><span class="lbl">Registro</span><div class="seg"><button type="button" id="pause" aria-pressed="false">❚❚ Pausa</button></div></div>
+    </div>
+    <div class="mon">
+      <div class="pn"><div class="hd"><span class="nm"><span class="live" id="live"><i></i>EN DIRECTO</span></span><span class="chip">últimos 5 s · barra = 50 µV</span></div>
+        <canvas id="c1" width="1000" height="620" role="img" aria-label="Monitor de EEG de 8 canales"></canvas></div>
+      <div class="side">
+        <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>Lo que ve en las gafas</span></div>
+          <canvas id="c1v" width="600" height="380" role="img" aria-label="Escena de realidad virtual"></canvas></div>
+        <div class="readout" style="grid-template-columns:1fr 1fr">
+          <div><span>Escena</span><b id="r1s" style="font-size:14px"></b></div>
+          <div><span>Tiempo de registro</span><b id="r1t"></b></div>
+          <div><span>Ojos</span><b id="r1o"></b></div>
+          <div><span>Filtros activos</span><b id="r1f" style="font-size:13px"></b></div>
+        </div>
+      </div>
+    </div>
+    <div class="la"><svg class="la-av" aria-hidden="true"><use href="#la"/></svg><p><b>El La dice:</b> mira los picos enormes en Fp1 y Fp2: no son el cerebro, son <b>parpadeos</b>. En la parte 2 los quitamos.</p></div>
+  </section>
+
+  <!-- 2 -->
+  <section class="lab" id="s2" aria-labelledby="h2b">
+    <div><span class="parte">Parte 2</span><h2 id="h2b">Limpiar la señal: 50 Hz y parpadeos</h2>
+      <p class="lead">Antes de analizar hay que quitar lo que no viene del cerebro. La red eléctrica mete un <b>zumbido de 50 Hz</b>: se quita con un <b>filtro de banda eliminada (notch filter)</b> que solo anula esa frecuencia. Los <b>parpadeos</b> tienen siempre la misma forma: se detectan con la <b>correlación</b> de la señal con una plantilla de parpadeo (como el radar de la palmada) y se restan.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><span class="lbl">Interferencia de 50 Hz</span>
+        <div class="seg" id="sg2a"><button type="button" data-v="0" aria-pressed="true">Sin filtro</button><button type="button" data-v="1" aria-pressed="false">Filtro de 50 Hz</button></div></div>
+      <div class="field"><span class="lbl">Parpadeos</span>
+        <div class="seg" id="sg2b"><button type="button" data-v="0" aria-pressed="true">Dejarlos</button><button type="button" data-v="1" aria-pressed="false">Detectar y quitar</button></div></div>
+    </div>
+    <div class="readout">
+      <div><span>Parpadeos detectados (últimos 6 s)</span><b id="r2a"></b></div>
+      <div><span>Potencia a 50 Hz en Fp1</span><b id="r2b"></b></div>
+      <div><span>Valor máximo de |Fp1|</span><b id="r2c"></b></div>
+    </div>
+    <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--cu)"></i>Fp1: señal original (gris) y limpia (verde azulado)</span><span class="chip">últimos 6 s · µV</span></div>
+      <canvas id="c2a" width="1000" height="240" role="img" aria-label="Fp1 antes y después"></canvas></div>
+    <div class="two">
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--di)"></i>Correlación con la plantilla de parpadeo</span><span class="chip">umbral 0,8</span></div>
+        <canvas id="c2b" width="900" height="260" role="img" aria-label="Correlación con la plantilla"></canvas></div>
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>Densidad espectral de Fp1 (0–64 Hz)</span><span class="chip">dB</span></div>
+        <canvas id="c2c" width="900" height="260" role="img" aria-label="Espectro de Fp1"></canvas></div>
+    </div>
+    <div class="predict" data-correct="b" id="p2">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">¿Por qué no se quitan los parpadeos con un filtro paso alto, como el zumbido?</p>
+      <div class="opts">
+        <label><input type="radio" name="p2" value="a"> Porque los parpadeos son de muy alta frecuencia.</label>
+        <label><input type="radio" name="p2" value="b"> Porque su espectro se solapa con el del EEG (delta y theta): un filtro se llevaría también la señal del cerebro.</label>
+        <label><input type="radio" name="p2" value="c"> Sí se podrían quitar con un filtro sin perder nada.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>El zumbido ocupa una sola frecuencia (50 Hz) donde casi no hay EEG útil, así que un notch lo quita sin daño. Un parpadeo dura unos 300 ms y su energía está por debajo de unos 5 Hz, justo encima de delta y theta. Por eso se usa su <b>forma</b> (correlación con una plantilla) en lugar de su <b>frecuencia</b>.</p>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="lab" id="s3" aria-labelledby="h3b">
+    <div><span class="parte">Parte 3</span><h2 id="h3b">Densidad espectral por bandas</h2>
+      <p class="lead">Calculamos la densidad espectral con la DFT de una ventana de 1 s (256 muestras, resolución 1 Hz). Con <b>una sola ventana</b> el espectro sale muy ruidoso. El <b>método de Welch</b> trocea la señal en K ventanas solapadas, calcula |X[k]|² en cada una y <b>promedia</b>: el ruido baja y aparecen las bandas. Es lo mismo que se hace en Aracne con las radiografías de los lienzos.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><span class="lbl">Electrodo</span>
+        <div class="seg" id="sg3"><button type="button" data-v="0" aria-pressed="false">Fp1</button><button type="button" data-v="1" aria-pressed="false">Fp2</button><button type="button" data-v="2" aria-pressed="false">F3</button><button type="button" data-v="3" aria-pressed="false">F4</button><button type="button" data-v="4" aria-pressed="false">C3</button><button type="button" data-v="5" aria-pressed="false">C4</button><button type="button" data-v="6" aria-pressed="true">O1</button><button type="button" data-v="7" aria-pressed="false">O2</button></div></div>
+      <div class="field"><label for="K3">Ventanas promediadas K <output id="oK3">1</output></label><input id="K3" type="range" min="1" max="15" step="1" value="1"></div>
+    </div>
+    <div class="readout">
+      <div><span>Pico de alfa</span><b id="r3a"></b></div>
+      <div><span>Potencia alfa (8–13 Hz)</span><b id="r3b"></b></div>
+      <div><span>Segundos de señal usados</span><b id="r3c"></b></div>
+    </div>
+    <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--cu)"></i>Densidad espectral de potencia (µV²/Hz, en dB)</span><span class="chip">f en Hz</span></div>
+      <canvas id="c3a" width="1000" height="300" role="img" aria-label="Densidad espectral"></canvas></div>
+    <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>Potencia relativa de cada banda</span><span class="chip">% del total 1–45 Hz</span></div>
+      <canvas id="c3b" width="1000" height="200" role="img" aria-label="Potencia por bandas"></canvas></div>
+    <div class="bands" id="leg3"></div>
+    <div class="predict" data-correct="a" id="p3">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">Pasas de K = 1 a K = 15 ventanas. ¿Qué le pasa al espectro?</p>
+      <div class="opts">
+        <label><input type="radio" name="p3" value="a"> Se suaviza: las fluctuaciones aleatorias se promedian y las bandas se ven más claras.</label>
+        <label><input type="radio" name="p3" value="b"> Mejora la resolución en frecuencia: se ven detalles de 0,1 Hz.</label>
+        <label><input type="radio" name="p3" value="c"> No cambia nada, porque la señal es la misma.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>Cada ventana sigue durando 1 s, así que la resolución sigue siendo 1 Hz (Δf = fₛ/N = 256/256). Lo que cambia es la <b>varianza</b>: promediar K estimaciones reduce las fluctuaciones aproximadamente en un factor √K. Es el precio a pagar: necesitas más segundos de señal.</p>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="lab" id="s4" aria-labelledby="h4b">
+    <div><span class="parte">Parte 4</span><h2 id="h4b">Cierra los ojos: el ritmo alfa</h2>
+      <p class="lead">En 1929, Hans Berger, que registró el primer EEG humano, observó que al cerrar los ojos aparece en la parte de atrás de la cabeza una oscilación de unos 10 Hz: el <b>ritmo alfa</b>. Al abrir los ojos desaparece. Pulsa el botón y mira el electrodo occipital O1.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><span class="lbl">Ojos</span><div class="seg"><button type="button" id="eyes" aria-pressed="false">◉ Cerrar los ojos</button></div></div>
+    </div>
+    <div class="readout">
+      <div><span>Potencia alfa en O1 ahora</span><b id="r4a"></b></div>
+      <div><span>Potencia beta en O1 ahora</span><b id="r4b"></b></div>
+      <div><span>Parpadeos</span><b id="r4c"></b></div>
+    </div>
+    <div class="two">
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--an)"></i>O1, últimos 3 s</span><span class="chip">µV</span></div>
+        <canvas id="c4a" width="900" height="280" role="img" aria-label="Señal O1"></canvas></div>
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--ok)"></i>Potencia alfa en O1, últimos 30 s</span><span class="chip">µV²</span></div>
+        <canvas id="c4b" width="900" height="280" role="img" aria-label="Historia de la potencia alfa"></canvas></div>
+    </div>
+    <div class="predict" data-correct="c" id="p4">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">Al cerrar los ojos, ¿en qué electrodos crece más la potencia alfa?</p>
+      <div class="opts">
+        <label><input type="radio" name="p4" value="a"> En Fp1 y Fp2, junto a los ojos.</label>
+        <label><input type="radio" name="p4" value="b"> En todos por igual.</label>
+        <label><input type="radio" name="p4" value="c"> En O1 y O2, en la nuca, sobre la corteza visual.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>El alfa con ojos cerrados es sobre todo occipital: la corteza visual "descansa" cuando no le llega imagen. Compruébalo en el mapa de la parte 5 con la banda alfa. Fíjate también en que con los ojos cerrados no hay parpadeos.</p>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="lab" id="s5" aria-labelledby="h5b">
+    <div><span class="parte">Parte 5</span><h2 id="h5b">Mapa de la cabeza</h2>
+      <p class="lead">Con la potencia de una banda en cada electrodo se pinta un <b>mapa topográfico</b>: entre electrodos se interpola. Es como una "foto" de dónde está la actividad. Elige la banda y cambia de escena en la parte 1 (o aquí abajo) para ver cómo se mueve.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><span class="lbl">Banda</span>
+        <div class="seg" id="sg5"><button type="button" data-v="1" aria-pressed="false">Theta</button><button type="button" data-v="2" aria-pressed="true">Alfa</button><button type="button" data-v="3" aria-pressed="false">Beta</button></div></div>
+      <div class="field"><span class="lbl">Escena</span>
+        <div class="seg sc" id="sg5s"><button type="button" data-v="neutra" aria-pressed="true">Neutra</button><button type="button" data-v="playa" aria-pressed="false">Playa</button><button type="button" data-v="montana" aria-pressed="false">Montaña rusa</button><button type="button" data-v="aula" aria-pressed="false">Aula</button><button type="button" data-v="prado" aria-pressed="false">Prado</button></div></div>
+    </div>
+    <div class="two">
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--cu)"></i>Potencia de la banda (µV²)</span><span class="chip" id="ch5"></span></div>
+        <canvas id="c5" class="sq" width="600" height="600" role="img" aria-label="Mapa topográfico"></canvas></div>
+      <div class="side">
+        <div class="readout" style="grid-template-columns:1fr">
+          <div><span>Electrodo con más potencia</span><b id="r5a"></b></div>
+          <div><span>Electrodo con menos potencia</span><b id="r5b"></b></div>
+          <div><span>Asimetría frontal: F4 frente a F3</span><b id="r5c" style="font-size:14px"></b></div>
+        </div>
+        <p class="note">La escala de colores se ajusta en cada momento al mínimo y máximo de los 8 electrodos. Con solo 8 electrodos la interpolación es muy aproximada: en investigación se usan 32, 64 o más.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="lab" id="s6" aria-labelledby="h6b">
+    <div><span class="parte">Parte 6</span><h2 id="h6b">Del espectro a la emoción</h2>
+      <p class="lead">Muchos estudios describen las emociones en un plano con dos ejes: la <b>valencia</b> (agradable o desagradable) y la <b>activación (arousal)</b> (calma o excitación). Dos medidas clásicas que salen de la densidad espectral: la <b>activación</b> como el cociente beta/alfa en los electrodos frontales y centrales, y la <b>valencia</b> como la <b>asimetría alfa frontal</b>, ln(α<sub>F4</sub>) − ln(α<sub>F3</sub>). El punto se mueve en directo.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><span class="lbl">Escena</span>
+        <div class="seg sc" id="sg6s"><button type="button" data-v="neutra" aria-pressed="true">Neutra</button><button type="button" data-v="playa" aria-pressed="false">Playa</button><button type="button" data-v="montana" aria-pressed="false">Montaña rusa</button><button type="button" data-v="aula" aria-pressed="false">Aula</button><button type="button" data-v="prado" aria-pressed="false">Prado</button></div></div>
+    </div>
+    <div class="two">
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>Plano valencia–activación</span><span class="chip">estela: últimos 10 s</span></div>
+        <canvas id="c6" class="sq" width="600" height="600" role="img" aria-label="Plano valencia activación"></canvas></div>
+      <div class="side">
+        <div class="readout" style="grid-template-columns:1fr">
+          <div><span>Valencia: ln(α_F4) − ln(α_F3)</span><b id="r6a"></b></div>
+          <div><span>Activación: log₁₀ de β/α (respecto a la sala neutra)</span><b id="r6b"></b></div>
+          <div><span>Cuadrante</span><b id="r6c" style="font-size:14px"></b></div>
+        </div>
+        <p class="note"><b>Con cuidado:</b> la asimetría alfa frontal (Davidson, años 90) es una medida muy usada pero discutida: los resultados varían mucho entre personas y estudios (ver la revisión de Reznik y Allen, Psychophysiology, 2018). En investigación se combinan muchas medidas con aprendizaje automático y se comparan con lo que la persona dice sentir.</p>
+      </div>
+    </div>
+    <div class="predict" data-correct="b" id="p6">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">¿En qué cuadrante esperas que caiga el aula con acoso verbal?</p>
+      <div class="opts">
+        <label><input type="radio" name="p6" value="a"> Agradable y tranquilo, abajo a la derecha.</label>
+        <label><input type="radio" name="p6" value="b"> Desagradable y activado, arriba a la izquierda (tensión, estrés).</label>
+        <label><input type="radio" name="p6" value="c"> Agradable y activado, como una atracción divertida.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>En el modelo, el aula sube beta (activación) y aumenta el alfa en F3 respecto a F4 (valencia negativa). Pruébalo con el selector de escena. Este tipo de escenas se usan en investigación para entrenar a estudiantes y docentes contra el acoso en el aula.</p>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="lab" id="s7" aria-labelledby="h7b">
+    <div><span class="parte">Parte 7</span><h2 id="h7b">Correlación entre electrodos: ¿quién va con quién?</h2>
+      <p class="lead">Si dos zonas del cerebro trabajan juntas, sus señales se parecen. La <b>correlación cruzada en τ = 0, normalizada</b> (coeficiente de correlación) entre cada pareja de electrodos da una matriz de 8 × 8: es una forma sencilla de medir la <b>conectividad</b>. Ojo con los parpadeos: hacen que Fp1 y Fp2 parezcan "conectados".</p></div>
+    <div class="ctrlbar">
+      <div class="field"><span class="lbl">Banda</span>
+        <div class="seg" id="sg7"><button type="button" data-v="all" aria-pressed="true">Toda la señal</button><button type="button" data-v="2" aria-pressed="false">Solo alfa</button></div></div>
+    </div>
+    <div class="two">
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>Matriz de correlación (últimos 4 s)</span><span class="chip">−1 azul · 0 · +1 naranja</span></div>
+        <canvas id="c7" class="sq" width="600" height="600" role="img" aria-label="Matriz de correlación"></canvas></div>
+      <div class="side">
+        <div class="readout" style="grid-template-columns:1fr">
+          <div><span>Pareja más correlada</span><b id="r7a"></b></div>
+          <div><span>O1–O2</span><b id="r7b"></b></div>
+          <div><span>Fp1–Fp2</span><b id="r7c"></b></div>
+        </div>
+        <div class="predict" data-correct="a" id="p7">
+          <span class="tag">Predice antes de tocar</span>
+          <p class="pq">Con la banda alfa, cierras los ojos (parte 4). ¿Qué le pasa a la correlación O1–O2?</p>
+          <div class="opts">
+            <label><input type="radio" name="p7" value="a"> Sube casi hasta 1: el mismo ritmo alfa domina en toda la nuca.</label>
+            <label><input type="radio" name="p7" value="b"> Baja a 0, porque cada lado tiene su propio alfa.</label>
+            <label><input type="radio" name="p7" value="c"> No cambia: la correlación no depende de lo que vea la persona.</label>
+          </div>
+          <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+          <p class="fb" hidden></p>
+          <p class="expl" hidden>El alfa occipital es una oscilación común a toda la nuca, así que O1 y O2 se mueven casi a la vez. Una correlación alta no prueba que dos zonas "hablen": puede ser una fuente común, como el parpadeo en Fp1 y Fp2.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section class="lab" id="s8" aria-labelledby="h8b">
+    <div><span class="parte">Parte 8</span><h2 id="h8b">Reto de investigador: cuatro grabaciones misteriosas</h2>
+      <p class="lead">Cuatro voluntarios vieron una escena cada uno: playa, montaña rusa, aula con acoso o sala del Prado (una distinta cada uno). Tienes 10 s de EEG limpio de cada uno y tus herramientas: potencia por bandas, activación y valencia. ¿Qué vio cada uno?</p></div>
+    <div class="quad" id="cards8"></div>
+    <div class="row" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button type="button" class="btn primary" id="chk8">Comprobar mis respuestas</button><button type="button" class="btn" id="new8">Otras cuatro grabaciones</button><span class="fb" id="fb8" hidden></span></div>
+    <div class="card">
+      <h3>¿Tienes un EEG de verdad? Analízalo aquí</h3>
+      <p class="note">Sube un archivo CSV con una columna por electrodo (la primera fila puede tener los nombres: si incluye F3 y F4 calculo también la valencia). El archivo no sale de tu ordenador: se analiza en el navegador.</p>
+      <div class="upl"><input type="file" id="csv8" accept=".csv,.txt"><label for="fs8">fₛ (Hz) <input type="number" id="fs8" value="256" min="50" max="5000" style="width:90px"></label><select id="col8" aria-label="Columna"></select></div>
+      <p class="note" id="msg8"></p>
+      <canvas id="c8u" width="1000" height="260" role="img" aria-label="Espectro del archivo" hidden></canvas>
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section class="lab" id="s9" aria-labelledby="h9b">
+    <div><span class="parte">Parte 9</span><h2 id="h9b">Cómo se hace de verdad</h2>
+      <p class="lead">En los experimentos reales de reconocimiento de emociones con realidad virtual:</p></div>
+    <div class="why">
+      <div><h3>El estímulo</h3><p>Escenas creadas con motores como Unity o Unreal y mostradas en gafas como Meta Quest. A veces se acompaña con <b>música generada por inteligencia artificial</b> pensada para inducir una emoción concreta.</p></div>
+      <div><h3>El registro</h3><p>Un casco de EEG de 8 a 64 electrodos, sincronizado con las gafas para saber qué se veía en cada instante. Hay que cuidar los artefactos: parpadeos, movimientos de cabeza y músculos de la cara.</p></div>
+      <div><h3>La "verdad"</h3><p>La persona puntúa lo que ha sentido, por ejemplo con el cuestionario SAM (Self-Assessment Manikin, Bradley y Lang, 1994), que usa justo los ejes de valencia y activación.</p></div>
+      <div><h3>El análisis</h3><p>Filtrado, eliminación de artefactos, densidad espectral por bandas (Welch), conectividad… y un clasificador de aprendizaje automático. Lo que has hecho aquí es la primera mitad de ese camino.</p></div>
+    </div>
+    <div class="game">
+      <div class="gl">
+        <div class="prog"><span id="gprog">Pregunta 1 de 8</span><span id="gscore">Aciertos: 0</span></div>
+        <div class="bar"><i id="gbar"></i></div>
+        <div class="q-card" id="gq"></div>
+        <canvas id="gcan" width="900" height="300" role="img" aria-label="Figura de la pregunta"></canvas>
+      </div>
+      <div class="gr">
+        <div class="answers" id="gans"></div>
+        <p class="fb" id="gfb" hidden></p>
+        <p class="expl" id="gex" hidden></p>
+        <div class="row" style="display:flex;gap:10px"><button type="button" class="btn primary" id="gnext" hidden>Siguiente</button></div>
+      </div>
+    </div>
+    <div class="la"><svg class="la-av" aria-hidden="true"><use href="#la"/></svg><p><b>El La dice:</b> con las herramientas de Señales y Sistemas ya puedes empezar a leer un cerebro. Lo demás es seguir aprendiendo.</p></div>
+  </section>
+
+  <footer>© 2026 Irene Fondón García · CC BY-NC-SA 4.0 · Producción asistida por IA (Claude, Anthropic). Señales de EEG simuladas en el navegador con un modelo simplificado; no son datos de personas. Referencias: H. Berger (1929), Archiv für Psychiatrie und Nervenkrankheiten; P. D. Welch (1967), IEEE Trans. Audio and Electroacoustics 15(2); M. M. Bradley y P. J. Lang (1994), J. Behav. Ther. Exp. Psychiatry 25(1); S. J. Reznik y J. J. B. Allen (2018), Psychophysiology 55(1).</footer>
+</div>
+<script>
+
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt=(v,d=0)=>v.toLocaleString('es-ES',{maximumFractionDigits:d,minimumFractionDigits:d});
+const fm=(v,d=2)=>v.toLocaleString('es-ES',{maximumFractionDigits:d});
+const TAU=2*Math.PI, PI=Math.PI, MONO='"IBM Plex Mono", "Courier New", monospace';
+const MINUS=s=>String(s).replace(/-/g,'−');
+const SUBD='₀₁₂₃₄₅₆₇₈₉';
+const sub=n=>String(n).split('').map(d=>d==='-'?'₋':SUBD[+d]).join('');
+const Sa=x=>Math.abs(x)<1e-12?1:Math.sin(x)/x;
+function seg(id,cb){const g=$(id);g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));cb(b.dataset.v);});}
+function geom(c){const r=c.clientWidth||c.width;const k=Math.max(1,c.width/r);const u=11.5*k;return{W:c.width,H:c.height,k,u,pl:3.4*u,pr:1.2*u,pt:1.2*u,pb:2.6*u};}
+
+/* ---------- predicciones ---------- */
+function initPredict(card,onDone){
+  card.querySelectorAll('input[type=radio]').forEach(r=>{r.id=card.id+'-'+r.value;});
+  const fb=card.querySelector('.fb'),ex=card.querySelector('.expl'),btn=card.querySelector('.chk');
+  btn.addEventListener('click',()=>{
+    const sel=card.querySelector('input:checked');
+    if(!sel){fb.hidden=false;fb.className='fb no';fb.textContent='Elige una opción antes de comprobar.';return;}
+    const ok=sel.value===card.dataset.correct;
+    card.querySelectorAll('.opts label').forEach(l=>{l.classList.remove('right','wrong');const v=l.querySelector('input').value;if(v===card.dataset.correct)l.classList.add('right');else if(v===sel.value)l.classList.add('wrong');});
+    fb.hidden=false;fb.className='fb '+(ok?'ok':'no');fb.textContent=ok?'Correcto.':'No exactamente. Lee la explicación.';
+    ex.hidden=false;
+    if(onDone)onDone(ok);
+  });
+}
+document.querySelectorAll('.predict[data-correct]').forEach(c=>initPredict(c));
+
+/* ---------- audio ---------- */
+let actx=null,node=null;
+function stopSound(){if(node){try{node.stop();}catch(e){}node=null;}}
+function playBuf(buf,rate){
+  try{
+    if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==='suspended')actx.resume();
+    stopSound();
+    const ab=actx.createBuffer(1,buf.length,rate);ab.copyToChannel(buf,0);
+    node=actx.createBufferSource();node.buffer=ab;
+    const gn=actx.createGain();gn.gain.value=0.5;node.connect(gn).connect(actx.destination);node.start();
+  }catch(e){}
+}
+function fade(x,ms,SR){const n=Math.round(ms/1000*SR);for(let i=0;i<n&&i<x.length;i++){const w=i/n;x[i]*=w;x[x.length-1-i]*=w;}return x;}
+function normalize(y,peak){let m=0;for(let i=0;i<y.length;i++)m=Math.max(m,Math.abs(y[i]));if(m>0)for(let i=0;i<y.length;i++)y[i]*=peak/m;return y;}
+document.querySelectorAll('.stopbtn').forEach(b=>b.addEventListener('click',stopSound));
+
+/* ---------- dibujo ---------- */
+function plotFrame(c,x0,x1,y0,y1,xt,yt,box){
+  const g=c.getContext('2d'),G=geom(c),{W,H,k,u,pl,pr}=G;
+  const top=box?box[0]:G.pt,bot=box?box[1]:H-G.pb;
+  const X=t=>pl+(t-x0)/(x1-x0)*(W-pl-pr),Y=v=>top+(y1-v)/(y1-y0)*(bot-top);
+  if(!box)g.clearRect(0,0,W,H);
+  g.font=u+'px '+MONO;g.lineWidth=k;g.setLineDash([]);
+  g.strokeStyle=css('--grid');
+  yt.forEach(([v])=>{g.beginPath();g.moveTo(pl,Y(v));g.lineTo(W-pr,Y(v));g.stroke();});
+  xt.forEach(([v])=>{g.beginPath();g.moveTo(X(v),top);g.lineTo(X(v),bot);g.stroke();});
+  if(y0<0&&y1>0){g.strokeStyle=css('--line');g.lineWidth=1.5*k;g.beginPath();g.moveTo(pl,Y(0));g.lineTo(W-pr,Y(0));g.stroke();}
+  g.fillStyle=css('--muted');g.textAlign='right';g.textBaseline='middle';
+  yt.forEach(([v,l])=>g.fillText(l,pl-.5*u,Y(v)));
+  g.textAlign='center';g.textBaseline='top';
+  xt.forEach(([v,l])=>g.fillText(l,X(v),bot+.5*u));
+  g.textBaseline='alphabetic';
+  const inv=px=>x0+(px-pl)/(W-pl-pr)*(x1-x0);
+  return {g,G,X,Y,inv,top,bot,k,u,W,H,pl,pr};
+}
+function clipBox(P){const {g,pl,W,pr,top,bot}=P;g.save();g.beginPath();g.rect(pl,top-2,W-pl-pr,bot-top+4);g.clip();}
+function curve(P,f,x0,x1,n,color,w){
+  const {g,X,Y,k}=P;clipBox(P);g.beginPath();
+  for(let i=0;i<=n;i++){const t=x0+(x1-x0)*i/n;const px=X(t),py=Y(f(t));i?g.lineTo(px,py):g.moveTo(px,py);}
+  g.strokeStyle=color;g.lineWidth=w*k;g.lineJoin='round';g.stroke();g.restore();
+}
+function stems(P,items,color,w,dot){
+  const {g,X,Y,k,u}=P;g.strokeStyle=color;g.fillStyle=color;g.lineWidth=w*k;
+  items.forEach(([x,y,col])=>{if(col){g.strokeStyle=col;g.fillStyle=col;}g.beginPath();g.moveTo(X(x),Y(0));g.lineTo(X(x),Y(y));g.stroke();if(dot){g.beginPath();g.arc(X(x),Y(y),.32*u,0,TAU);g.fill();}});
+}
+function bars(P,items,bw){
+  const {g,X,Y}=P;items.forEach(([x,y,col])=>{g.fillStyle=col;const x0=X(x)-bw/2;const y0=Y(0),y1=Y(y);g.fillRect(x0,Math.min(y0,y1),bw,Math.abs(y1-y0)||1);});
+}
+function label(P,txt,x,y,color,al){const {g,u}=P;g.font=u+'px '+MONO;g.fillStyle=color||css('--soft');g.textAlign=al||'left';g.textBaseline='alphabetic';g.fillText(txt,x,y);}
+
+
+/* ---------- utilidades nuevas ---------- */
+function curveGap(P,f,x0,x1,n,color,w){
+  const {g,X,Y,k}=P;clipBox(P);g.beginPath();let pen=false;
+  for(let i=0;i<=n;i++){const t=x0+(x1-x0)*i/n,v=f(t);if(!isFinite(v)){pen=false;continue;}const px=X(t),py=Y(v);if(pen)g.lineTo(px,py);else{g.moveTo(px,py);pen=true;}}
+  g.strokeStyle=color;g.lineWidth=w*k;g.lineJoin='round';g.stroke();g.restore();
+}
+function arrow(P,x,h,color,txt){
+  const {g,X,Y,k,u}=P;g.strokeStyle=color;g.fillStyle=color;g.lineWidth=2.6*k;
+  g.beginPath();g.moveTo(X(x),Y(0));g.lineTo(X(x),Y(h));g.stroke();
+  const hh=.9*u,sg=h>=0?1:-1;g.beginPath();g.moveTo(X(x),Y(h));g.lineTo(X(x)-.45*u,Y(h)+sg*hh);g.lineTo(X(x)+.45*u,Y(h)+sg*hh);g.closePath();g.fill();
+  if(txt)label(P,txt,X(x)+.7*u,Y(h)+.9*u,color);
+}
+function specBars(P,arr,x0,dx,fmax,color,w){ // arr[k] en f=x0+k·dx (solo hasta fmax)
+  const {g,X,Y,k,pl,W,pr}=P;g.strokeStyle=color;g.lineWidth=w*k;g.beginPath();
+  const cols=Math.floor(W-pl-pr),last=Math.min(arr.length-1,Math.floor((fmax-x0)/dx));
+  for(let c=0;c<cols;c++){
+    const fa=P.inv(pl+c),fb=P.inv(pl+c+1);let ia=Math.max(0,Math.floor((fa-x0)/dx)),ib=Math.min(last,Math.floor((fb-x0)/dx));if(ib<ia)ib=ia;if(ia>last)break;
+    let m=0;for(let i=ia;i<=ib;i++)if(arr[i]>m)m=arr[i];
+    g.moveTo(pl+c+.5,Y(0));g.lineTo(pl+c+.5,Y(m));
+  }
+  g.stroke();
+}
+
+/* ---------- utilidades del laboratorio ---------- */
+function tk(arr,suf,d){return arr.map((v,i)=>[v,MINUS(fm(v,d==null?2:d))+(suf&&i===arr.length-1?suf:'')]);}
+function rng(a,b,s){const r=[];for(let v=a;v<=b+1e-9;v+=s)r.push(+v.toFixed(6));return r;}
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function gauss(r){let u=0,v=0;while(!u)u=r();v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(TAU*v);}
+function fft(re,im,inv){
+  const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t;}}
+  for(let len=2;len<=n;len<<=1){const ang=(inv?2:-2)*PI/len,wr=Math.cos(ang),wi=Math.sin(ang);
+    for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<len/2;j++){const a=i+j,b=a+len/2,xr=re[b]*cr-im[b]*ci,xi=re[b]*ci+im[b]*cr;re[b]=re[a]-xr;im[b]=im[a]-xi;re[a]+=xr;im[a]+=xi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t;}}}
+  if(inv)for(let i=0;i<n;i++){re[i]/=n;im[i]/=n;}
+}
+const arrF=(arr,t0,dt)=>t=>{const i=Math.round((t-t0)/dt);return i>=0&&i<arr.length?arr[i]:0;};
+function fillCurve(P,f,x0,x1,n,color,alpha){
+  const {g,X,Y}=P;clipBox(P);g.beginPath();g.moveTo(X(x0),Y(0));
+  for(let i=0;i<=n;i++){const t=x0+(x1-x0)*i/n;g.lineTo(X(t),Y(f(t)));}
+  g.lineTo(X(x1),Y(0));g.closePath();g.globalAlpha=alpha;g.fillStyle=color;g.fill();g.globalAlpha=1;g.restore();
+}
+function vline(P,x,color,dash){const {g,X,top,bot,k}=P;g.save();if(dash)g.setLineDash([6*k,5*k]);g.strokeStyle=color;g.lineWidth=1.6*k;g.beginPath();g.moveTo(X(x),top);g.lineTo(X(x),bot);g.stroke();g.restore();}
+function dots(P,pts,color){const {g,X,Y,u}=P;g.fillStyle=color;pts.forEach(([x,y])=>{g.beginPath();g.arc(X(x),Y(y),.32*u,0,TAU);g.fill();});}
+const hz=v=>v>=1000?fm(v/1000,2)+' kHz':fm(v,0)+' Hz';
+
+
+/* =================== MODELO DE EEG SIMULADO =================== */
+const FS=256,CH=['Fp1','Fp2','F3','F4','C3','C4','O1','O2'],REG=[0,0,0,0,1,1,2,2];
+const POS=[[-.28,.8],[.28,.8],[-.4,.38],[.4,.38],[-.62,0],[.62,0],[-.28,-.8],[.28,-.8]];
+const BANDS=[['Delta',1,4,'--di'],['Theta',4,8,'--cu'],['Alfa',8,13,'--ok'],['Beta',13,30,'--mu'],['Gamma',30,45,'--bad']];
+const BASE=[16,8,9,4.5,1.8];
+const SCN={neutra:'Sala neutra',playa:'Playa al atardecer',montana:'Montaña rusa',aula:'Aula con acoso verbal',prado:'Sala del Prado'};
+function target(scene,closed){
+  const A=CH.map(()=>BASE.slice()),m=(b,f)=>{for(let c=0;c<8;c++)A[c][b]*=f(c);};
+  if(scene==='playa'){m(2,c=>REG[c]===2?2:1.8);m(3,()=>.7);m(1,()=>1.1);A[2][2]*=.85;A[3][2]*=1.25;}
+  else if(scene==='montana'){m(2,()=>.55);m(3,()=>2);m(4,()=>1.8);A[2][2]*=.9;A[3][2]*=1.1;}
+  else if(scene==='aula'){m(3,()=>1.7);m(1,c=>REG[c]===0?1.6:1.1);m(2,()=>.7);A[2][2]*=1.3;A[3][2]*=.8;}
+  else if(scene==='prado'){m(2,()=>1.3);m(1,c=>REG[c]===0?1.3:1);A[2][2]*=.95;A[3][2]*=1.1;}
+  if(closed)m(2,c=>[1.3,1.3,1.3,1.3,1.8,1.8,3.5,3.5][c]);
+  return {A,rho:[.5,.5,closed?.92:.6,.4,.3]};
+}
+function Bank(r,f1,f2,K){
+  this.K=K;this.f1=f1;this.f2=f2;this.r=r;this.g=1/Math.sqrt(K/2);
+  this.f=new Float64Array(K);this.p=new Float64Array(K);this.a=new Float64Array(K);
+  for(let i=0;i<K;i++){this.f[i]=f1+(f2-f1)*r();this.p[i]=TAU*r();this.a[i]=.6+.8*r();}
+}
+Bank.prototype.step=function(){
+  let s=0;const r=this.r;
+  for(let i=0;i<this.K;i++){
+    s+=this.a[i]*Math.sin(this.p[i]);this.p[i]+=TAU*this.f[i]/FS;
+    this.a[i]+=(1-this.a[i])*.004+.05*(r()-.5);if(this.a[i]<0)this.a[i]=0;
+    this.f[i]+=.02*(r()-.5);if(this.f[i]<this.f1)this.f[i]=this.f1;if(this.f[i]>this.f2)this.f[i]=this.f2;
+  }
+  if(this.p[0]>1e4)for(let i=0;i<this.K;i++)this.p[i]%=TAU;
+  return s*this.g;
+};
+const BL=77,TPL=new Float64Array(BL);for(let m=0;m<BL;m++)TPL[m]=Math.pow(Math.sin(PI*m/(BL-1)),2);
+let TPL2=0;for(const v of TPL)TPL2+=v*v;
+const BLW=[1,1,.35,.35,.1,.1,.03,.03];
+function Sim(seed,scene,closed){
+  const r=mulberry(seed);this.r=r;
+  this.sh=[0,1,2].map(()=>BANDS.map(b=>new Bank(r,b[1],b[2],6)));
+  this.pv=CH.map(()=>BANDS.map(b=>new Bank(r,b[1],b[2],6)));
+  this.scene=scene||'neutra';this.closed=!!closed;const T=target(this.scene,this.closed);
+  this.A=T.A.map(a=>a.slice());this.rho=T.rho.slice();this.T=T;
+  this.t=0;this.nb=Math.round(FS*(1+2*r()));this.bs=-1e9;this.ba=0;
+  this.lg=CH.map(()=>.7+.6*r());this.lp=CH.map(()=>TAU*r());
+  const w0=TAU*50/FS,al=Math.sin(w0)/(2*15),a0=1+al;
+  this.nc={b0:1/a0,b1:-2*Math.cos(w0)/a0,b2:1/a0,a1:-2*Math.cos(w0)/a0,a2:(1-al)/a0};
+  this.ns=CH.map(()=>[0,0,0,0]);
+}
+Sim.prototype.set=function(scene,closed){this.scene=scene;this.closed=closed;this.T=target(scene,closed);};
+Sim.prototype.blinkGap=function(){const r=this.r;const [a,b]=this.scene==='montana'?[1.5,3]:this.scene==='aula'?[2,3.5]:[2.5,5];return Math.round(FS*(a+(b-a)*r()));};
+Sim.prototype.step=function(raw,notch){
+  const k=1/(1.5*FS),T=this.T;
+  for(let c=0;c<8;c++)for(let b=0;b<5;b++)this.A[c][b]+=(T.A[c][b]-this.A[c][b])*k;
+  for(let b=0;b<5;b++)this.rho[b]+=(T.rho[b]-this.rho[b])*k;
+  const S=this.sh.map(reg=>reg.map(bk=>bk.step()));
+  if(!this.closed&&this.t>=this.nb){this.bs=this.t;this.ba=70+50*this.r();this.nb=this.t+this.blinkGap();}
+  if(this.closed&&this.t>=this.nb)this.nb=this.t+this.blinkGap();
+  const u=this.t-this.bs,bl=u>=0&&u<BL?this.ba*TPL[u]:0;
+  const N=this.nc;
+  for(let c=0;c<8;c++){
+    let x=0;for(let b=0;b<5;b++){const rh=this.rho[b];x+=this.A[c][b]*(Math.sqrt(rh)*S[REG[c]][b]+Math.sqrt(1-rh)*this.pv[c][b].step());}
+    x+=bl*BLW[c]+6*this.lg[c]*Math.sin(TAU*50*this.t/FS+this.lp[c]);
+    raw[c]=x;const s=this.ns[c];const y=N.b0*x+N.b1*s[0]+N.b2*s[1]-N.a1*s[2]-N.a2*s[3];s[1]=s[0];s[0]=x;s[3]=s[2];s[2]=y;notch[c]=y;
+  }
+  this.t++;
+};
+
+/* =================== análisis =================== */
+function detectBlinks(x){ // x: Fp1 (sin 50 Hz). Devuelve {onsets, corr}
+  const n=x.length-BL,corr=new Float64Array(Math.max(0,n)),amp=new Float64Array(Math.max(0,n));
+  for(let i=0;i<n;i++){let d=0,e=0;for(let m=0;m<BL;m++){const v=x[i+m];d+=v*TPL[m];e+=v*v;}corr[i]=e>0?d/Math.sqrt(e*TPL2):0;amp[i]=d/TPL2;}
+  const on=[];let i=0;
+  while(i<n){if(corr[i]>.8&&amp[i]>30){let j=i,bv=corr[i];for(let q=i;q<Math.min(n,i+BL);q++)if(corr[q]>bv){bv=corr[q];j=q;}on.push(j);i=j+BL;}else i++;}
+  return {on,corr};
+}
+function removeBlinks(chs,on){return chs.map(x=>{const y=Float64Array.from(x);on.forEach(o=>{let d=0;for(let m=0;m<BL&&o+m<y.length;m++)d+=y[o+m]*TPL[m];const a=d/TPL2;for(let m=0;m<BL&&o+m<y.length;m++)y[o+m]-=a*TPL[m];});return y;});}
+function welch(x,nfft,fs,K){
+  const hop=nfft/2,nw=Math.floor((x.length-nfft)/hop)+1,use=Math.max(1,Math.min(K||nw,nw)),P=new Float64Array(nfft/2+1);
+  const w=new Float64Array(nfft);let U=0;for(let i=0;i<nfft;i++){w[i]=.5-.5*Math.cos(TAU*i/nfft);U+=w[i]*w[i];}
+  const re=new Float64Array(nfft),im=new Float64Array(nfft);
+  for(let q=0;q<use;q++){const s=x.length-nfft-q*hop;if(s<0)break;let mu=0;for(let i=0;i<nfft;i++)mu+=x[s+i];mu/=nfft;
+    for(let i=0;i<nfft;i++){re[i]=(x[s+i]-mu)*w[i];im[i]=0;}fft(re,im,false);
+    for(let k=0;k<=nfft/2;k++)P[k]+=(re[k]*re[k]+im[k]*im[k])*(k===0||k===nfft/2?1:2)/(fs*U);}
+  for(let k=0;k<P.length;k++)P[k]/=use;return {P,df:fs/nfft,K:use};
+}
+function bandPow(W,f1,f2){let s=0;for(let k=0;k<W.P.length;k++){const f=k*W.df;if(f>=f1&&f<f2)s+=W.P[k]*W.df;}return s;}
+function indices(chs){ // chs: array de 8 señales limpias
+  const W=chs.map(x=>welch(x,256,FS));
+  const al=W.map(w=>bandPow(w,8,13)),be=W.map(w=>bandPow(w,13,30));
+  const v=Math.log(al[3])-Math.log(al[2]);
+  let a=0,b=0;[2,3,4,5].forEach(c=>{a+=al[c];b+=be[c];});
+  return {v,ar:Math.log10((b/a)/.47),W,al,be};
+}
+
+/* =================== registro en directo =================== */
+const L=30*FS,RAW=CH.map(()=>new Float32Array(L)),NOT=CH.map(()=>new Float32Array(L));let wi=0,total=0;
+const sim=new Sim(2026,'neutra',false);const rb=new Float64Array(8),nb=new Float64Array(8);
+let scene='neutra',closed=false,fNotch=false,fBlink=false,paused=false;
+for(let i=0;i<6*FS;i++)push();
+function push(){sim.step(rb,nb);for(let c=0;c<8;c++){RAW[c][wi]=rb[c];NOT[c][wi]=nb[c];}wi=(wi+1)%L;total++;}
+function last(buf,n){const o=new Float64Array(n);for(let i=0;i<n;i++)o[i]=buf[(wi-n+i+L)%L];return o;}
+let cacheT=-1,cacheN=0,cache=null;
+function getClean(sec){
+  const n=Math.round(sec*FS);
+  if(cache&&cacheT===total&&cacheN===n)return cache;
+  let chs=CH.map((_,c)=>last(fNotch?NOT[c]:RAW[c],n));let det=null;
+  if(fBlink){det=detectBlinks(last(NOT[0],n));chs=removeBlinks(chs,det.on);}
+  cache={chs,det};cacheT=total;cacheN=n;return cache;
+}
+function setScene(v){scene=v;sim.set(scene,closed);document.querySelectorAll('.seg.sc').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v?'true':'false')));}
+['sg1','sg5s','sg6s'].forEach(id=>seg(id,setScene));
+$('pause').addEventListener('click',()=>{paused=!paused;$('pause').setAttribute('aria-pressed',String(paused));$('pause').textContent=paused?'▶ Seguir':'❚❚ Pausa';$('live').classList.toggle('off',paused);});
+
+/* =================== dibujo: cabeza =================== */
+function headShape(g,cx,cy,R,k){
+  g.strokeStyle=css('--soft');g.lineWidth=2*k;g.beginPath();g.arc(cx,cy,R,0,TAU);g.stroke();
+  g.beginPath();g.moveTo(cx-.1*R,cy-R*.99);g.lineTo(cx,cy-R*1.12);g.lineTo(cx+.1*R,cy-R*.99);g.stroke();
+  [-1,1].forEach(s=>{g.beginPath();g.ellipse(cx+s*R*1.03,cy,.06*R,.18*R,0,0,TAU);g.stroke();});
+}
+function electrodes(g,cx,cy,R,u,vals){
+  CH.forEach((n,c)=>{const x=cx+POS[c][0]*R,y=cy-POS[c][1]*R;g.fillStyle=css('--panel');g.strokeStyle=css('--ink');g.lineWidth=1.5;g.beginPath();g.arc(x,y,1.5*u,0,TAU);g.fill();g.stroke();
+    g.fillStyle=css('--ink');g.font='600 '+u+'px "IBM Plex Sans", Arial, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(n,x,y);g.textBaseline='alphabetic';});
+}
+function up0(){
+  const c=$('c0'),g=c.getContext('2d'),G=geom(c),W=c.width;g.clearRect(0,0,W,W);
+  const cx=W/2,cy=W/2+.04*W,R=.38*W;
+  const rc=[css('--an'),css('--cu'),css('--mu')];
+  g.globalAlpha=.12;[[.6,0],[0,1],[-.6,2]].forEach(([y,r])=>{g.fillStyle=rc[r];g.beginPath();g.ellipse(cx,cy-y*R,.75*R,.32*R,0,0,TAU);g.fill();});g.globalAlpha=1;
+  headShape(g,cx,cy,R,G.k);electrodes(g,cx,cy,R,1.3*G.u);
+  g.font=G.u+'px '+MONO;g.fillStyle=css('--soft');g.textAlign='center';
+  g.fillText('nariz',cx,cy-R*1.17);g.fillText('izquierda',cx-R*.78,cy+R*1.18);g.fillText('derecha',cx+R*.78,cy+R*1.18);
+  g.fillStyle=css('--an');g.fillText('frontal',cx,cy-.6*R+.0*R+2.6*G.u);g.fillStyle=css('--cu');g.fillText('central',cx,cy+.05*R);g.fillStyle=css('--mu');g.fillText('occipital (visión)',cx,cy+.6*R-2.4*G.u);
+}
+
+/* =================== parte 1: monitor y gafas =================== */
+const RC=c=>css(['--an','--cu','--mu'][REG[c]]);
+function drawMonitor(){
+  const c=$('c1'),g=c.getContext('2d'),G=geom(c),W=c.width,H=c.height,u=G.u;g.clearRect(0,0,W,H);
+  const pl=4.4*u,pr=1*u,pt=.8*u,pb=2.4*u,rh=(H-pt-pb)/8,n=5*FS,sc=.42*rh/50;
+  const data=fBlink?getClean(5).chs:CH.map((_,k)=>last(fNotch?NOT[k]:RAW[k],n));
+  g.strokeStyle=css('--grid');g.lineWidth=G.k;
+  for(let s=0;s<=5;s++){const x=pl+(W-pl-pr)*s/5;g.beginPath();g.moveTo(x,pt);g.lineTo(x,H-pb);g.stroke();g.fillStyle=css('--muted');g.font=u+'px '+MONO;g.textAlign='center';g.fillText(MINUS(String(s-5))+(s===5?' s':''),x,H-pb+1.4*u);}
+  g.save();g.beginPath();g.rect(pl,0,W-pl-pr,H-pb);g.clip();
+  for(let ch=0;ch<8;ch++){const y0=pt+rh*(ch+.5),x=data[ch],cols=W-pl-pr;
+    g.strokeStyle=RC(ch);g.lineWidth=1.4*G.k;g.beginPath();
+    for(let i=0;i<cols;i++){const a=Math.floor(i*n/cols),b=Math.max(a+1,Math.floor((i+1)*n/cols));let mn=1e9,mx=-1e9;for(let j=a;j<b;j++){if(x[j]<mn)mn=x[j];if(x[j]>mx)mx=x[j];}
+      const px=pl+i;if(i===0)g.moveTo(px,y0-mx*sc);else g.lineTo(px,y0-mx*sc);g.lineTo(px,y0-mn*sc);}
+    g.stroke();}
+  g.restore();
+  for(let ch=0;ch<8;ch++){const y0=pt+rh*(ch+.5);g.fillStyle=RC(ch);g.font='600 '+(1.1*u)+'px "IBM Plex Sans", Arial, sans-serif';g.textAlign='right';g.textBaseline='middle';g.fillText(CH[ch],pl-.8*u,y0);}
+  g.textBaseline='alphabetic';
+  const bx=W-pr-1.2*u,by=H-pb-.6*u;g.strokeStyle=css('--ink');g.lineWidth=2*G.k;g.beginPath();g.moveTo(bx,by);g.lineTo(bx,by-50*sc);g.stroke();
+}
+function drawVR(now){
+  const c=$('c1v'),g=c.getContext('2d'),W=c.width,H=c.height,t=now/1000;g.clearRect(0,0,W,H);
+  const grad=(y0,y1,a,b)=>{const q=g.createLinearGradient(0,y0,0,y1);q.addColorStop(0,a);q.addColorStop(1,b);return q;};
+  if(closed){g.fillStyle='#05070b';g.fillRect(0,0,W,H);g.fillStyle='#3a4458';g.font='600 22px '+MONO;g.textAlign='center';g.fillText('ojos cerrados',W/2,H/2);return;}
+  if(scene==='playa'){
+    g.fillStyle=grad(0,H*.6,'#3b2a6b','#ff9a5c');g.fillRect(0,0,W,H*.6);
+    g.fillStyle='#ffd27a';g.beginPath();g.arc(W*.62,H*.55,H*.12,PI,0);g.fill();
+    g.fillStyle=grad(H*.6,H*.8,'#1d3e6e','#0d2342');g.fillRect(0,H*.6,W,H*.2);
+    g.strokeStyle='rgba(255,210,122,.6)';g.lineWidth=2;for(let i=0;i<5;i++){const y=H*.63+i*H*.03;g.beginPath();for(let x=0;x<=W;x+=8){const yy=y+3*Math.sin(x/30+t*1.5+i);x?g.lineTo(x,yy):g.moveTo(x,yy);}g.stroke();}
+    g.fillStyle='#c9a46a';g.fillRect(0,H*.8,W,H*.2);
+  }else if(scene==='montana'){
+    g.fillStyle=grad(0,H,'#2b7fd6','#a9d8ff');g.fillRect(0,0,W,H);
+    const tr=x=>H*.55-H*.3*Math.sin(x/W*TAU*1.2)*Math.exp(-x/W*.4);
+    g.strokeStyle='#6b4a2a';g.lineWidth=2;for(let x=20;x<W;x+=40){g.beginPath();g.moveTo(x,tr(x));g.lineTo(x,H);g.stroke();}
+    g.strokeStyle='#e0383e';g.lineWidth=6;g.beginPath();for(let x=0;x<=W;x+=4){x?g.lineTo(x,tr(x)):g.moveTo(x,tr(x));}g.stroke();
+    const cx=(t*120)%W;g.fillStyle='#ffd27a';g.fillRect(cx-14,tr(cx)-16,28,14);
+    g.fillStyle='#3e8a3e';g.fillRect(0,H*.9,W,H*.1);
+  }else if(scene==='aula'){
+    g.fillStyle='#d8d0bf';g.fillRect(0,0,W,H*.7);g.fillStyle='#8a6b4a';g.fillRect(0,H*.7,W,H*.3);
+    g.fillStyle='#2f4f3a';g.fillRect(W*.25,H*.1,W*.5,H*.28);g.strokeStyle='#e8e8e8';g.lineWidth=2;g.beginPath();g.moveTo(W*.3,H*.2);g.lineTo(W*.5,H*.2);g.stroke();
+    for(let r=0;r<2;r++)for(let i=0;i<4;i++){g.fillStyle='#b08850';g.fillRect(W*(.12+i*.2),H*(.62+r*.16),W*.13,H*.05);}
+    const fig=(x,col)=>{g.fillStyle=col;g.beginPath();g.arc(x,H*.47,14,0,TAU);g.fill();g.fillRect(x-14,H*.5,28,34);};
+    fig(W*.36,'#4a5f8a');fig(W*.6,'#8a4a4a');
+    const sh=2*Math.sin(t*20);g.fillStyle='#ff6b5c';g.beginPath();g.ellipse(W*.7+sh,H*.32,46,22,0,0,TAU);g.fill();
+    g.fillStyle='#fff';g.font='700 22px '+MONO;g.textAlign='center';g.fillText('¡¡…!!',W*.7+sh,H*.34);
+  }else if(scene==='prado'){
+    g.fillStyle='#7a2a2a';g.fillRect(0,0,W,H*.75);g.fillStyle='#4a3a2a';g.fillRect(0,H*.75,W,H*.25);
+    const fr=(x,y,w,h,cols)=>{g.fillStyle='#c9a24a';g.fillRect(x-6,y-6,w+12,h+12);cols.forEach((cl,i)=>{g.fillStyle=cl;g.fillRect(x,y+i*h/cols.length,w,h/cols.length+1);});};
+    fr(W*.08,H*.15,W*.22,H*.38,['#2a3a5a','#6a5a3a','#3a2a1a']);fr(W*.4,H*.1,W*.2,H*.46,['#d9c7a0','#8a6a4a','#5a3a2a','#2a2a2a']);fr(W*.7,H*.18,W*.22,H*.32,['#4a6a8a','#c9a47a']);
+    g.fillStyle='#2a1f16';g.fillRect(W*.35,H*.8,W*.3,H*.05);
+  }else{
+    g.fillStyle=grad(0,H*.7,'#5b6577','#3d4554');g.fillRect(0,0,W,H*.7);g.fillStyle='#2b313c';g.fillRect(0,H*.7,W,H*.3);
+    g.fillStyle='#262b34';g.fillRect(W*.44,H*.3,W*.12,H*.4);
+  }
+}
+function up1r(){
+  $('r1s').textContent=SCN[scene];$('r1t').textContent=fm(total/FS,0)+' s';$('r1o').textContent=closed?'cerrados':'abiertos';
+  $('r1f').textContent=[fNotch?'50 Hz':'',fBlink?'parpadeos':''].filter(Boolean).join(' + ')||'ninguno';
+}
+
+/* =================== parte 2 =================== */
+seg('sg2a',v=>{fNotch=v==='1';cache=null;});seg('sg2b',v=>{fBlink=v==='1';cache=null;});
+function up2(){
+  const n=6*FS,raw=last(RAW[0],n),C=getClean(6),cl=C.chs[0],det=C.det||detectBlinks(last(NOT[0],n));
+  $('r2a').textContent=det.on.length+(fBlink?' (quitados)':'');
+  const W0=welch(raw.subarray(n-4*FS),256,FS),W1=welch(cl.subarray(n-4*FS),256,FS);
+  $('r2b').textContent=fm(10*Math.log10(W1.P[50]),0)+' dB'+(fNotch?' (antes '+fm(10*Math.log10(W0.P[50]),0)+' dB)':'');
+  let mx=0;for(const v of cl)mx=Math.max(mx,Math.abs(v));$('r2c').textContent=fm(mx,0)+' µV';
+  const tf=arr=>t=>arr[Math.min(n-1,Math.max(0,Math.round((t+6)*FS)))];
+  let P=plotFrame($('c2a'),-6,0,-150,150,tk(rng(-6,0,1),' s',0),[[-100,'−100'],[0,'0'],[100,'100 µV']]);
+  curve(P,tf(raw),-6,0,1500,css('--ghost'),1.4);curve(P,tf(cl),-6,0,1500,css('--cu'),1.6);
+  P=plotFrame($('c2b'),-6,0,-1,1.1,tk(rng(-6,0,1),' s',0),[[-1,'−1'],[0,'0'],[.8,'0,8'],[1,'1']]);
+  curve(P,t=>det.corr[Math.min(det.corr.length-1,Math.max(0,Math.round((t+6)*FS)))],-6,-BL/FS,1500,css('--di'),1.2);
+  {const {g,Y,k}=P;g.save();g.setLineDash([6*k,5*k]);g.strokeStyle=css('--bad');g.lineWidth=1.4*k;g.beginPath();g.moveTo(P.pl,Y(.8));g.lineTo(P.W-P.pr,Y(.8));g.stroke();g.restore();}
+  dots(P,det.on.map(o=>[o/FS-6,det.corr[o]]),css('--mu'));
+  P=plotFrame($('c2c'),0,64,-20,40,tk(rng(0,64,8),' Hz',0),[[-20,'−20'],[0,'0'],[20,'20'],[40,'40 dB']]);
+  const dbf=Wx=>f=>10*Math.log10(Math.max(1e-6,Wx.P[Math.round(f)]));
+  curve(P,dbf(W0),0,64,128,css('--ghost'),2.4);curve(P,dbf(W1),0,64,128,css('--mu'),1.8);
+  label(P,'50 Hz',P.X(50),P.top+1.1*P.u,css('--soft'),'center');
+}
+
+/* =================== parte 3 =================== */
+let ch3=6;seg('sg3',v=>{ch3=+v;up3();});$('K3').addEventListener('input',()=>up3());
+function bandBG(P,x1){const {g,X,top,bot}=P;BANDS.forEach(([n,a,b,cl])=>{if(a>x1)return;g.save();g.globalAlpha=.1;g.fillStyle=css(cl);g.fillRect(X(a),top,X(Math.min(b,x1))-X(a),bot-top);g.restore();label(P,n,(X(a)+X(Math.min(b,x1)))/2,P.top+1.1*P.u,css(cl),'center');});}
+function bandBars(c,pows){
+  const tot=pows.reduce((a,b)=>a+b,0),P=plotFrame(c,-.5,4.5,0,100,BANDS.map((b,i)=>[i,b[0]]),[[0,'0'],[50,'50'],[100,'100 %']]);
+  const bw=(P.X(1)-P.X(0))*.6;bars(P,pows.map((p,i)=>[i,100*p/tot,css(BANDS[i][3])]),bw);
+  pows.forEach((p,i)=>label(P,fm(100*p/tot,0)+' %',P.X(i),P.Y(100*p/tot)-.4*P.u,css('--ink'),'center'));
+}
+function up3(){
+  const K=+$('K3').value;$('oK3').textContent=String(K);
+  const x=getClean(8.5).chs[ch3],W=welch(x,256,FS,K);
+  let pk=8,pv=0;for(let f=8;f<=13;f++)if(W.P[f]>pv){pv=W.P[f];pk=f;}
+  $('r3a').textContent=pk+' Hz';$('r3b').textContent=fm(bandPow(W,8,13),0)+' µV²';$('r3c').textContent=fm((W.K+1)/2,1)+' s';
+  const P=plotFrame($('c3a'),0,50,-15,32,tk(rng(0,50,5),' Hz',0),[[-10,'−10'],[0,'0'],[10,'10'],[20,'20'],[30,'30 dB']]);
+  bandBG(P,45);curve(P,f=>10*Math.log10(Math.max(1e-6,W.P[Math.round(f)])),0,50,100,css('--cu'),2.4);
+  bandBars($('c3b'),BANDS.map(b=>bandPow(W,b[1],b[2])));
+}
+$('leg3').innerHTML=BANDS.map(b=>'<span><i style="background:var('+b[3]+')"></i>'+b[0]+' '+b[1]+'–'+b[2]+' Hz</span>').join('');
+
+/* =================== parte 4 =================== */
+const AH=[];
+$('eyes').addEventListener('click',()=>{closed=!closed;sim.set(scene,closed);$('eyes').setAttribute('aria-pressed',String(closed));$('eyes').textContent=closed?'◎ Abrir los ojos':'◉ Cerrar los ojos';});
+function sampleAlpha(){const x=last(fNotch?NOT[6]:RAW[6],2*FS),W=welch(x,256,FS);AH.push([total/FS,bandPow(W,8,13),bandPow(W,13,30)]);if(AH.length>60)AH.shift();}
+function up4(){
+  const n=3*FS,x=getClean(3).chs[6];
+  let P=plotFrame($('c4a'),-3,0,-80,80,tk(rng(-3,0,1),' s',0),[[-50,'−50'],[0,'0'],[50,'50 µV']]);
+  curve(P,t=>x[Math.min(n-1,Math.max(0,Math.round((t+3)*FS)))],-3,0,900,css('--an'),1.6);
+  const now=total/FS,ym=Math.max(200,...AH.map(a=>a[1]))*1.15;
+  P=plotFrame($('c4b'),-30,0,0,ym,tk(rng(-30,0,10),' s',0),[[0,'0'],[Math.round(ym/2/50)*50,String(Math.round(ym/2/50)*50)]]);
+  if(AH.length>1){const {g,X,Y,k}=P;g.strokeStyle=css('--ok');g.lineWidth=2.4*k;g.beginPath();AH.forEach(([t,a],i)=>{const px=X(t-now),py=Y(a);i?g.lineTo(px,py):g.moveTo(px,py);});g.stroke();}
+  const lastA=AH[AH.length-1]||[0,0,0];$('r4a').textContent=fm(lastA[1],0)+' µV²';$('r4b').textContent=fm(lastA[2],0)+' µV²';$('r4c').textContent=closed?'no hay':'sí';
+}
+
+/* =================== parte 5: mapa =================== */
+let b5=2;seg('sg5',v=>{b5=+v;up5();});
+function cmap(q){const st=[[0,[20,30,90]],[.33,[30,140,160]],[.66,[240,200,70]],[1,[255,110,60]]];q=Math.max(0,Math.min(1,q));for(let i=1;i<st.length;i++)if(q<=st[i][0]){const [a,ca]=st[i-1],[b,cb]=st[i],r=(q-a)/(b-a);return ca.map((v,j)=>Math.round(v+(cb[j]-v)*r));}return st[3][1];}
+function up5(){
+  const chs=getClean(3).chs,pw=chs.map(x=>bandPow(welch(x,256,FS),BANDS[b5][1],BANDS[b5][2]));
+  const mn=Math.min(...pw),mx=Math.max(...pw);
+  const c=$('c5'),g=c.getContext('2d'),G=geom(c),W=c.width;g.clearRect(0,0,W,W);
+  const cx=W/2,cy=W/2+.03*W,R=.4*W,Ng=110,im=g.createImageData(W,W);
+  const cell=2*R/Ng,vals=new Float64Array(Ng*Ng);
+  for(let j=0;j<Ng;j++)for(let i=0;i<Ng;i++){const x=-1+(i+.5)*2/Ng,y=1-(j+.5)*2/Ng;if(x*x+y*y>1){vals[j*Ng+i]=NaN;continue;}let sw=0,sv=0;for(let e=0;e<8;e++){const d2=(x-POS[e][0])**2+(y-POS[e][1])**2+1e-4,w=1/(d2*d2);sw+=w;sv+=w*pw[e];}vals[j*Ng+i]=sv/sw;}
+  for(let py=0;py<W;py++)for(let px=0;px<W;px++){const i=Math.floor((px-(cx-R))/cell),j=Math.floor((py-(cy-R))/cell);if(i<0||j<0||i>=Ng||j>=Ng)continue;const v=vals[j*Ng+i];if(isNaN(v))continue;const col=cmap((v-mn)/(mx-mn||1)),o=4*(py*W+px);im.data[o]=col[0];im.data[o+1]=col[1];im.data[o+2]=col[2];im.data[o+3]=255;}
+  g.putImageData(im,0,0);g.strokeStyle=css('--panel');g.lineWidth=5*G.k;g.beginPath();g.arc(cx,cy,R+2*G.k,0,TAU);g.stroke();headShape(g,cx,cy,R,G.k);electrodes(g,cx,cy,R,1.2*G.u);
+  for(let i=0;i<=40;i++){const col=cmap(i/40);g.fillStyle='rgb('+col+')';g.fillRect(W*.15+i*W*.7/41,W*.955,W*.7/41+1,W*.02);}
+  g.fillStyle=css('--soft');g.font=G.u+'px '+MONO;g.textAlign='left';g.fillText(fm(mn,0),W*.15,W*.945);g.textAlign='right';g.fillText(fm(mx,0)+' µV²',W*.85,W*.945);
+  $('ch5').textContent=BANDS[b5][0]+' '+BANDS[b5][1]+'–'+BANDS[b5][2]+' Hz';
+  const ia=pw.indexOf(mx),ib=pw.indexOf(mn);$('r5a').textContent=CH[ia]+' ('+fm(mx,0)+' µV²)';$('r5b').textContent=CH[ib]+' ('+fm(mn,0)+' µV²)';
+  const aF3=bandPow(welch(chs[2],256,FS),8,13),aF4=bandPow(welch(chs[3],256,FS),8,13);
+  $('r5c').textContent='α F4/F3 = '+fm(aF4/aF3,2)+(aF4>aF3*1.1?' → más alfa a la derecha':aF3>aF4*1.1?' → más alfa a la izquierda':' → equilibrado');
+}
+
+/* =================== parte 6: valencia–activación =================== */
+const TR=[];let sm=null;
+function sampleEmo(){const I=indices(getClean(8).chs);if(!sm)sm={v:I.v,a:I.ar};sm.v+=.35*(I.v-sm.v);sm.a+=.35*(I.ar-sm.a);TR.push([sm.v,sm.a]);if(TR.length>20)TR.shift();}
+function quad(v,a){if(Math.abs(v)<.25&&Math.abs(a)<.25)return 'Neutro (centro)';return (a>=0?(v>=0?'Activado y agradable: excitación':'Activado y desagradable: tensión, estrés'):(v>=0?'Tranquilo y agradable: relajación':'Tranquilo y desagradable: tristeza, aburrimiento'));}
+function up6(){
+  const c=$('c6'),P=plotFrame(c,-1.6,1.6,-1.6,1.6,[[-1,'−1'],[0,'0'],[1,'1 valencia']],[[-1,'−1'],[0,'0'],[1,'1']]);
+  const {g,X,Y,u,k}=P;g.strokeStyle=css('--line');g.lineWidth=1.5*k;g.beginPath();g.moveTo(X(0),P.top);g.lineTo(X(0),P.bot);g.stroke();
+  [['excitación',1,1.4],['tensión',-1,1.4],['tristeza',-1,-1.35],['relajación',1,-1.35]].forEach(([t,x,y])=>label(P,t,X(x),Y(y),css('--soft'),'center'));
+  label(P,'activación ↑',X(0)+.5*u,P.top+1.1*u,css('--soft'));
+  if(TR.length){g.strokeStyle=css('--mu');g.globalAlpha=.5;g.lineWidth=2*k;g.beginPath();TR.forEach(([v,a],i)=>{const px=X(Math.max(-1.55,Math.min(1.55,v))),py=Y(Math.max(-1.55,Math.min(1.55,a)));i?g.lineTo(px,py):g.moveTo(px,py);});g.stroke();g.globalAlpha=1;
+    const [v,a]=TR[TR.length-1];g.fillStyle=css('--mu');g.shadowColor=css('--mu');g.shadowBlur=14;g.beginPath();g.arc(X(Math.max(-1.55,Math.min(1.55,v))),Y(Math.max(-1.55,Math.min(1.55,a))),.9*u,0,TAU);g.fill();g.shadowBlur=0;
+    $('r6a').textContent=MINUS(fm(v,2));$('r6b').textContent=MINUS(fm(a,2));$('r6c').textContent=quad(v,a);}
+}
+
+/* =================== parte 7: conectividad =================== */
+let b7='all';seg('sg7',v=>{b7=v;up7();});
+function bandpass(x,f1,f2){const N=1024,re=new Float64Array(N),im=new Float64Array(N);for(let i=0;i<x.length&&i<N;i++)re[i]=x[x.length-Math.min(N,x.length)+i];fft(re,im,false);for(let k=0;k<N;k++){const f=(k<=N/2?k:N-k)*FS/N;if(f<f1||f>f2){re[k]=0;im[k]=0;}}fft(re,im,true);return re.slice(0,Math.min(N,x.length));}
+function pearson(a,b){let ma=0,mb=0;for(let i=0;i<a.length;i++){ma+=a[i];mb+=b[i];}ma/=a.length;mb/=b.length;let s=0,sa=0,sb=0;for(let i=0;i<a.length;i++){const x=a[i]-ma,y=b[i]-mb;s+=x*y;sa+=x*x;sb+=y*y;}return s/Math.sqrt(sa*sb);}
+function up7(){
+  let chs=getClean(4).chs;if(b7!=='all')chs=chs.map(x=>bandpass(x,8,13));
+  const Cm=CH.map((_,i)=>CH.map((_,j)=>pearson(chs[i],chs[j])));
+  const c=$('c7'),g=c.getContext('2d'),G=geom(c),W=c.width,u=G.u;g.clearRect(0,0,W,W);
+  const m0=4*u,cs=(W-m0-1*u)/8;
+  const pos=css('--mu'),neg=css('--an');
+  for(let i=0;i<8;i++)for(let j=0;j<8;j++){const v=Cm[i][j];g.fillStyle=v>=0?pos:neg;g.globalAlpha=Math.min(1,Math.abs(v));g.fillRect(m0+j*cs+1,m0+i*cs+1,cs-2,cs-2);g.globalAlpha=1;
+    g.fillStyle=Math.abs(v)>.55?'#0b0f16':css('--ink');g.font=(.95*u)+'px '+MONO;g.textAlign='center';g.textBaseline='middle';g.fillText(MINUS(fm(v,1)),m0+(j+.5)*cs,m0+(i+.5)*cs);}
+  g.fillStyle=css('--soft');g.font='600 '+u+'px '+MONO;
+  g.font='600 '+u+'px "IBM Plex Sans", Arial, sans-serif';CH.forEach((n,i)=>{g.textAlign='right';g.fillText(n,m0-.5*u,m0+(i+.5)*cs);g.textAlign='center';g.fillText(n,m0+(i+.5)*cs,m0-1.2*u);});g.textBaseline='alphabetic';
+  let bi=0,bj=1,bv=-2;for(let i=0;i<8;i++)for(let j=i+1;j<8;j++)if(Cm[i][j]>bv){bv=Cm[i][j];bi=i;bj=j;}
+  $('r7a').textContent=CH[bi]+'–'+CH[bj]+' ('+fm(bv,2)+')';$('r7b').textContent=fm(Cm[6][7],2);$('r7c').textContent=fm(Cm[0][1],2);
+}
+
+/* =================== parte 8: reto =================== */
+const OPT=[['',"— elige —"],['playa','Playa'],['montana','Montaña rusa'],['aula','Aula con acoso'],['prado','Sala del Prado']];
+let REC8=[],seed8=11;
+function makeRec(scn,seed){
+  const s=new Sim(seed,scn,false),r=new Float64Array(8),nt=new Float64Array(8),n=10*FS,chs=CH.map(()=>new Float64Array(n));
+  for(let i=0;i<2*FS;i++)s.step(r,nt);for(let i=0;i<n;i++){s.step(r,nt);for(let c=0;c<8;c++)chs[c][i]=nt[c];}
+  const det=detectBlinks(chs[0]);const cl=removeBlinks(chs,det.on);const I=indices(cl);
+  const pows=BANDS.map(b=>{let s2=0;I.W.forEach(w=>s2+=bandPow(w,b[1],b[2]));return s2;});
+  return {scn,I,pows};
+}
+function build8(){
+  const order=['playa','montana','aula','prado'],r=mulberry(seed8);for(let i=3;i>0;i--){const j=Math.floor(r()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
+  REC8=order.map((s,i)=>makeRec(s,seed8*10+i));
+  $('cards8').innerHTML=REC8.map((R,i)=>'<div class="card"><h3>Voluntario '+'ABCD'[i]+'</h3><canvas id="c8_'+i+'" width="600" height="230" role="img" aria-label="Potencia por bandas del voluntario '+'ABCD'[i]+'"></canvas>'+
+    '<div class="readout" style="grid-template-columns:1fr 1fr"><div><span>Valencia</span><b>'+MINUS(fm(R.I.v,2))+'</b></div><div><span>Activación</span><b>'+MINUS(fm(R.I.ar,2))+'</b></div></div>'+
+    '<label class="field" for="s8_'+i+'"><span class="lbl">¿Qué escena vio?</span><select id="s8_'+i+'">'+OPT.map(o=>'<option value="'+o[0]+'">'+o[1]+'</option>').join('')+'</select></label></div>').join('');
+  $('fb8').hidden=true;draw8();
+}
+function draw8(){REC8.forEach((R,i)=>bandBars($('c8_'+i),R.pows));}
+$('chk8').addEventListener('click',()=>{let ok=0,any=0;REC8.forEach((R,i)=>{const v=$('s8_'+i).value;if(v)any++;if(v===R.scn)ok++;});
+  const fb=$('fb8');fb.hidden=false;fb.className='fb '+(ok===4?'ok':'no');
+  fb.textContent=any<4?'Elige una escena para cada voluntario.':ok===4?'¡4 de 4! Has leído bien los cuatro cerebros.':'Has acertado '+ok+' de 4. Pista: la playa relaja (mucho alfa, valencia positiva); la montaña rusa activa (beta alto, alfa bajo); el aula activa y da valencia negativa; el Prado es tranquilo con algo más de theta.';});
+$('new8').addEventListener('click',()=>{seed8++;build8();});
+/* CSV */
+let CSV=null;
+$('csv8').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{parseCSV(String(rd.result));}catch(err){$('msg8').textContent='No he podido leer el archivo: '+err.message;}};rd.readAsText(f);});
+function parseCSV(txt){
+  const lines=txt.split(/\r?\n/).filter(l=>l.trim().length);if(lines.length<10)throw new Error('tiene muy pocas filas');
+  const dl=lines[0].includes(';')?';':lines[0].includes('\t')?'\t':lines[0].includes(',')?',':/\s+/;
+  const sp=l=>l.split(dl).map(s=>s.trim());let head=sp(lines[0]),start=1;
+  if(head.every(h=>h!==''&&!isNaN(+h.replace(',','.')))){head=head.map((_,i)=>'Columna '+(i+1));start=0;}
+  const cols=head.map(()=>[]);
+  for(let i=start;i<lines.length;i++){const p=sp(lines[i]);if(p.length<head.length)continue;p.forEach((v,j)=>{if(j<cols.length)cols[j].push(+(dl===';'?v.replace(',','.'):v));});}
+  const ok=cols.map(c=>c.every(v=>isFinite(v)));
+  CSV={head,cols:cols.filter((_,j)=>ok[j]),names:head.filter((_,j)=>ok[j])};
+  if(!CSV.cols.length)throw new Error('no hay columnas numéricas');
+  $('col8').innerHTML=CSV.names.map((n,i)=>'<option value="'+i+'">'+n.replace(/[<>&"]/g,'')+'</option>').join('');analyzeCSV();
+}
+function analyzeCSV(){
+  if(!CSV)return;const fs=+$('fs8').value||256,j=+$('col8').value||0,x=Float64Array.from(CSV.cols[j]);
+  let nf=1;while(nf*2<=fs&&nf*2<=x.length/2)nf*=2;if(x.length<nf*2){$('msg8').textContent='La señal es demasiado corta.';return;}
+  const W=welch(x,nf,fs),pows=BANDS.map(b=>bandPow(W,b[1],b[2])),tot=pows.reduce((a,b)=>a+b,0);
+  let msg=CSV.names[j]+': '+fm(x.length/fs,1)+' s, '+W.K+' ventanas de '+nf+' muestras. Bandas: '+BANDS.map((b,i)=>b[0]+' '+fm(100*pows[i]/tot,0)+' %').join(', ')+'.';
+  const i3=CSV.names.findIndex(n=>/^f3$/i.test(n)),i4=CSV.names.findIndex(n=>/^f4$/i.test(n));
+  if(i3>=0&&i4>=0){const a3=bandPow(welch(Float64Array.from(CSV.cols[i3]),nf,fs),8,13),a4=bandPow(welch(Float64Array.from(CSV.cols[i4]),nf,fs),8,13);msg+=' Asimetría alfa frontal ln(α_F4) − ln(α_F3) = '+MINUS(fm(Math.log(a4)-Math.log(a3),2))+'.';}
+  $('msg8').textContent=msg;const c=$('c8u');c.hidden=false;
+  const fmx=Math.min(60,fs/2),dbv=f=>10*Math.log10(Math.max(1e-12,W.P[Math.round(f/W.df)]));
+  let lo=1e9,hi=-1e9;for(let f=1;f<=fmx;f+=W.df){const v=dbv(f);lo=Math.min(lo,v);hi=Math.max(hi,v);}
+  lo=Math.floor(lo/10)*10;hi=Math.ceil(hi/10)*10+5;
+  const P=plotFrame(c,0,fmx,lo,hi,tk(rng(0,fmx,10),' Hz',0),[[lo,fm(lo,0)],[hi-5,fm(hi-5,0)+' dB']]);bandBG(P,Math.min(45,fmx));curve(P,dbv,0,fmx,600,css('--cu'),2);
+}
+$('col8').addEventListener('change',analyzeCSV);$('fs8').addEventListener('change',analyzeCSV);
+
+/* =================== juego =================== */
+const QS=[
+ {q:'El EEG útil llega hasta unos 45 Hz. ¿Por qué basta con fₛ = 256 Hz?',fig:null,o:['Porque 256 es una potencia de 2','Porque fₛ/2 = 128 Hz es mayor que 45 Hz (Nyquist)','Porque el EEG no tiene aliasing','No basta: hacen falta 1000 Hz'],ok:1,ex:'Basta con que fₛ supere el doble de la frecuencia máxima: 256 > 90. Que sea potencia de 2 solo es cómodo para la FFT.'},
+ {q:'¿Cómo se elimina el zumbido de la red eléctrica?',fig:null,o:['Con un filtro de banda eliminada en 50 Hz','Con un paso bajo de 5 Hz','Correlando con una plantilla','Subiendo fₛ'],ok:0,ex:'El zumbido es una sola frecuencia: un notch en 50 Hz lo anula y casi no toca el EEG.'},
+ {q:'¿Qué herramienta detecta los parpadeos en Fp1?',fig:null,o:['La DFT de 1 s','Un filtro de 50 Hz','La correlación con una plantilla de parpadeo','La autocorrelación en τ = 0'],ok:2,ex:'Como el radar de la palmada: se busca una forma conocida deslizando la plantilla y midiendo el parecido.'},
+ {q:'DFT de 256 muestras tomadas a 256 Hz. ¿Cada cuánto hay un punto en frecuencia?',fig:null,o:['0,5 Hz','256 Hz','1 Hz','128 Hz'],ok:2,ex:'Δf = fₛ/N = 256/256 = 1 Hz.'},
+ {q:'¿Para qué promedia ventanas el método de Welch?',fig:null,o:['Para mejorar la resolución','Para reducir la varianza (el ruido) del espectro','Para quitar el 50 Hz','Para no necesitar la DFT'],ok:1,ex:'La resolución la fija la longitud de cada ventana. Promediar K espectros reduce las fluctuaciones aleatorias.'},
+ {q:'Al cerrar los ojos, ¿qué cambia en el EEG?',fig:null,o:['Sube la beta frontal','Sube la alfa occipital (unos 10 Hz)','Aparece un pico de 50 Hz','Baja todo por igual'],ok:1,ex:'Es el efecto que describió Berger en 1929: el ritmo alfa occipital.'},
+ {q:'Fp1 y Fp2 tienen correlación 0,95 cuando hay parpadeos. ¿Qué significa?',fig:null,o:['Que esas zonas del cerebro se comunican mucho','Que comparten una fuente común (el parpadeo), no necesariamente conectividad','Que el filtro de 50 Hz está mal','Nada: la correlación siempre es alta'],ok:1,ex:'Una correlación alta puede venir de una fuente común. Por eso se quitan los artefactos antes de medir conectividad.'},
+ {q:'¿Cómo se calcula la potencia de la banda alfa a partir de la densidad espectral?',fig:null,o:['Con el valor en 10 Hz','Con el área de la densidad espectral entre 8 y 13 Hz','Con la autocorrelación en τ = 10','Con la fase de X(f)'],ok:1,ex:'Como en Parseval: la potencia es el área de la densidad espectral; la de una banda, el área en esa banda.'}
+];
+let gi=0,gScore=0,gDone=false;
+function gFig(){$('gcan').hidden=true;}
+function gShow(){
+  const it=QS[gi];gDone=false;
+  $('gprog').textContent='Pregunta '+(gi+1)+' de '+QS.length;$('gscore').textContent='Aciertos: '+gScore;$('gbar').style.width=(gi/QS.length*100)+'%';
+  $('gq').innerHTML='<p></p>';$('gq').firstChild.textContent=it.q;gFig();
+  const box=$('gans');box.innerHTML='';
+  it.o.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.addEventListener('click',()=>gAns(i));box.appendChild(b);});
+  $('gfb').hidden=true;$('gex').hidden=true;$('gnext').hidden=true;
+}
+function gAns(i){
+  if(gDone)return;gDone=true;const it=QS[gi],ok=i===it.ok;if(ok)gScore++;
+  [...$('gans').children].forEach((b,j)=>{b.disabled=true;if(j===it.ok)b.classList.add('right');else if(j===i)b.classList.add('wrong');});
+  $('gfb').hidden=false;$('gfb').className='fb '+(ok?'ok':'no');$('gfb').textContent=ok?'Correcto.':'No exactamente.';
+  $('gex').hidden=false;$('gex').textContent=it.ex;$('gscore').textContent='Aciertos: '+gScore;
+  $('gnext').hidden=false;$('gnext').textContent=gi===QS.length-1?'Ver resultado':'Siguiente';
+}
+$('gnext').addEventListener('click',()=>{
+  if(gi>=QS.length){gi=0;gScore=0;gShow();return;}
+  gi++;if(gi<QS.length){gShow();return;}
+  $('gbar').style.width='100%';$('gans').innerHTML='';$('gfb').hidden=true;$('gex').hidden=true;
+  const n=gScore,tot=QS.length;
+  $('gq').innerHTML='<p></p>';$('gq').firstChild.textContent='Has acertado '+n+' de '+tot+'. '+(n===tot?'El La dice: ¡lista para el laboratorio!':n>=6?'El La dice: casi perfecto; repasa las explicaciones de las que has fallado.':'El La dice: vuelve a las partes 2 y 3 y prueba otra vez.');
+  $('gnext').textContent='Volver a empezar';gi=QS.length;$('gnext').hidden=false;
+});
+
+/* =================== bucle principal =================== */
+const VIS=new Set();
+try{const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)VIS.add(e.target.id);else VIS.delete(e.target.id);}),{rootMargin:'100px'});document.querySelectorAll('section.lab').forEach(s=>io.observe(s));}catch(e){['s1','s2','s3','s4','s5','s6','s7'].forEach(i=>VIS.add(i));}
+let lastT=performance.now(),acc=0,lastSlow=0;
+function slow(){
+  sampleAlpha();sampleEmo();up1r();
+  if(VIS.has('s2'))up2();if(VIS.has('s3'))up3();if(VIS.has('s5'))up5();if(VIS.has('s6'))up6();if(VIS.has('s7'))up7();
+}
+function loop(now){
+  const dt=Math.min(.25,(now-lastT)/1000);lastT=now;
+  if(!paused&&!document.hidden){acc+=dt*FS;let n=Math.floor(acc);acc-=n;while(n-->0)push();}
+  if(VIS.has('s1')){drawMonitor();drawVR(now);}
+  if(VIS.has('s4'))up4();
+  if(now-lastSlow>500&&!paused){lastSlow=now;slow();}
+  requestAnimationFrame(loop);
+}
+function redrawAll(){up0();drawMonitor();drawVR(performance.now());up1r();up2();up3();up4();up5();up6();up7();draw8();}
+for(let i=0;i<8;i++)sampleAlpha();sampleEmo();
+gShow();build8();redrawAll();requestAnimationFrame(loop);
+new MutationObserver(redrawAll).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+window.addEventListener('resize',()=>{clearTimeout(window.__rz);window.__rz=setTimeout(redrawAll,150);});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(redrawAll);
+window.__eeg={sim,setScene:v=>setScene(v),indices:()=>indices(getClean(8).chs),REC8:()=>REC8.map(r=>[r.scn,r.I.v,r.I.ar])};
+})();
+
+</script>
+</body></html>
