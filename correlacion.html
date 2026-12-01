@@ -162,6 +162,18 @@ canvas.px{image-rendering:pixelated; aspect-ratio:1; max-width:100%}
 .imgs{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px}
 .imgs figure{margin:0; display:flex; flex-direction:column; gap:6px; min-width:0} .imgs figcaption{font-size:13px; color:var(--soft)}
 @media (max-width:860px){.imgs{grid-template-columns:1fr}}
+
+/* ---- navegación común entre laboratorios ---- */
+.labnav{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; padding:10px 0 4px; font:500 14px var(--sans); border-bottom:1px solid var(--line); margin-bottom:6px}
+.labnav a{color:var(--ink); text-decoration:none; padding:5px 10px; border:1px solid var(--line); border-radius:999px; background:var(--panel); white-space:nowrap}
+.labnav a:hover{border-color:var(--muted)}
+.labnav .where{font-family:var(--mono); font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+.labnav .pn2{display:flex; gap:8px}
+.nextlab{display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px 20px}
+.nextlab a{color:var(--ink); text-decoration:none; font:600 15px var(--sans)}
+.nextlab a.go{background:var(--an); color:#fff; padding:10px 16px; border-radius:8px}
+.nextlab a.go b{color:#fff}
+.nextlab span{color:var(--muted); font-size:14px}
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <symbol id="la" viewBox="0 0 48 48">
@@ -175,8 +187,9 @@ canvas.px{image-rendering:pixelated; aspect-ratio:1; max-width:100%}
 
 
 <div class="wrap">
+  <nav class="labnav" aria-label="Laboratorios de la asignatura"><a href="index.html">← Todos los laboratorios</a><span class="where">Tema 4 · laboratorio 4 de 8</span><span class="pn2"><a href="transformada.html" aria-label="Anterior: Transformada de Fourier">‹ Anterior</a><a href="muestreo.html" aria-label="Siguiente: Muestreo y Nyquist">Siguiente ›</a></span></nav>
   <header>
-    <span class="eyebrow">Señales y Sistemas · Laboratorio virtual</span>
+    <span class="eyebrow">Señales y Sistemas · Tema 4 · Laboratorio virtual</span>
     <h1>Correlación y densidad espectral</h1>
     <p>Aiko grabó con el móvil una melodía en un templo de Kioto, con eco y con chicharras, y se la mandó a Alma a Sevilla. ¿Dónde empieza la melodía? ¿A qué distancia está la pared? ¿Cuánta energía hay en cada frecuencia? Lo vas a averiguar con dos herramientas: la correlación y la densidad espectral. Mueve, escucha y contesta antes de comprobar.</p>
     <nav class="toc" aria-label="Partes del laboratorio">
@@ -201,7 +214,7 @@ canvas.px{image-rendering:pixelated; aspect-ratio:1; max-width:100%}
   <section class="lab" id="s1" aria-labelledby="h1b">
     <div><span class="parte">Parte 1</span><h2 id="h1b">Correlación cruzada: deslizar, multiplicar y sumar</h2>
       <p class="lead">La <b>correlación cruzada (cross-correlation)</b> desplaza x₂ una cantidad τ, la multiplica por x₁ punto a punto y suma el resultado:
-      <b>R₁₂(τ) = ∫ x₁(t) · x₂*(t − τ) dt</b>. Si la melodía desplazada coincide con la de la grabación, los productos son casi todos positivos y la suma es grande. Mueve τ o pulsa «Deslizar».</p></div>
+      <b>R₁₂(τ) = ∫ x₁(t) · x₂*(t − τ) dt</b>. Si la melodía desplazada coincide con la de la grabación, los productos son casi todos positivos y la suma es grande. Mueve τ o pulsa "Deslizar".</p></div>
     <div class="ctrlbar">
       <div class="field"><label for="tau1">Desplazamiento τ <output id="otau1">0 s</output></label>
         <input id="tau1" type="range" min="-0.8" max="5" step="0.01" value="0"></div>
@@ -497,6 +510,8 @@ canvas.px{image-rendering:pixelated; aspect-ratio:1; max-width:100%}
       <div class="la"><svg class="la-av" aria-hidden="true"><use href="#la"/></svg><p><b>El La dice:</b> hasta el próximo laboratorio.</p></div>
     </div>
   </section>
+
+    <div class="nextlab"><span>¿Terminado? Sigue con el siguiente:</span><a class="go" href="muestreo.html">Tema 5 · <b>Muestreo y Nyquist</b> →</a><a href="index.html">Volver a todos los laboratorios</a></div>
 
   <footer>© 2026 Irene Fondón García · CC BY-NC-SA 4.0 · Producción asistida por IA (Claude, Anthropic). Todas las señales se generan en el navegador. Notación: R₁₂(τ) = ∫ x₁(t) x₂*(t − τ) dt; R₁₁(τ) autocorrelación; S₁₁(f) = |X(f)|²; S<sub>yy</sub>(f) = |H(f)|²·S<sub>xx</sub>(f).</footer>
 </div>

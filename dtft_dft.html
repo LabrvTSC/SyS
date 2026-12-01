@@ -166,6 +166,18 @@ canvas.px{image-rendering:pixelated; aspect-ratio:1; max-width:100%}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--gra:#e88aa8}}
 :root[data-theme="dark"]{--gra:#e88aa8}
 canvas.ph{aspect-ratio:auto}
+
+/* ---- navegación común entre laboratorios ---- */
+.labnav{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; padding:10px 0 4px; font:500 14px var(--sans); border-bottom:1px solid var(--line); margin-bottom:6px}
+.labnav a{color:var(--ink); text-decoration:none; padding:5px 10px; border:1px solid var(--line); border-radius:999px; background:var(--panel); white-space:nowrap}
+.labnav a:hover{border-color:var(--muted)}
+.labnav .where{font-family:var(--mono); font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+.labnav .pn2{display:flex; gap:8px}
+.nextlab{display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px 20px}
+.nextlab a{color:var(--ink); text-decoration:none; font:600 15px var(--sans)}
+.nextlab a.go{background:var(--an); color:#fff; padding:10px 16px; border-radius:8px}
+.nextlab a.go b{color:#fff}
+.nextlab span{color:var(--muted); font-size:14px}
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <symbol id="la" viewBox="0 0 48 48">
@@ -179,8 +191,9 @@ canvas.ph{aspect-ratio:auto}
 
 
 <div class="wrap">
+  <nav class="labnav" aria-label="Laboratorios de la asignatura"><a href="index.html">← Todos los laboratorios</a><span class="where">Tema 5 · laboratorio 6 de 8</span><span class="pn2"><a href="muestreo.html" aria-label="Anterior: Muestreo y Nyquist">‹ Anterior</a><a href="eeg_vr.html" aria-label="Siguiente: Leer emociones en realidad virtual">Siguiente ›</a></span></nav>
   <header>
-    <span class="eyebrow">Señales y Sistemas · Laboratorio virtual</span>
+    <span class="eyebrow">Señales y Sistemas · Tema 5 · Laboratorio virtual</span>
     <h1>DTFT y DFT</h1>
     <p>Aiko le ha mandado a Alma una grabación desde Kioto. En el móvil de Alma no hay ninguna curva: hay una lista de números x[n]. ¿Tiene espectro una lista? Sí, y lo vas a construir sumando flechitas. Luego verás que el ordenador solo guarda unos pocos puntos de ese espectro: eso es la DFT. Mueve, mira y contesta antes de comprobar.</p>
     <nav class="toc" aria-label="Partes del laboratorio">
@@ -470,6 +483,8 @@ canvas.ph{aspect-ratio:auto}
       <div class="la"><svg class="la-av" aria-hidden="true"><use href="#la"/></svg><p><b>El La dice:</b> ¡gracias por acompañarnos! Nos oímos en la próxima asignatura.</p></div>
     </div>
   </section>
+
+    <div class="nextlab"><span>¿Terminado? Sigue con el siguiente:</span><a class="go" href="eeg_vr.html">Proyecto final · <b>Leer emociones en realidad virtual</b> →</a><a href="index.html">Volver a todos los laboratorios</a></div>
 
   <footer>© 2026 Irene Fondón García · CC BY-NC-SA 4.0 · Producción asistida por IA (Claude, Anthropic). Todas las señales se generan en el navegador. Notación: f̂ = f/fₛ (ciclos por muestra); X(f̂) DTFT, periódica de periodo 1; X[k] DFT, muestras de X(f̂) en f̂ = k/N.</footer>
 </div>

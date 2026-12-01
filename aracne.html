@@ -1,0 +1,855 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light}body{margin:0;font:14px sans-serif}[hidden]{display:none!important}</style><title>El concurso de Aracne</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Concepto: una sola página-guion en 9 partes. Cada tipo de señal tiene su color Y su forma de trazo (línea, escalera, palitos, palitos con niveles), para no depender solo del color. */
+:root{
+  --bg:#EEF0F3; --panel:#FFFFFF; --ink:#14213D; --soft:#4A5568; --muted:#6B7587; --line:#D9DDE4; --scope:#F7F8FA;
+  --an:#2a78d6;  /* analógica */
+  --mu:#d9591f;  /* muestreada */
+  --cu:#0e8a78;  /* cuantizada */
+  --di:#6a3fb5;  /* digital */
+  --ghost:#B8C2D0; --grid:#E3E7EE; --ok:#1c7c4a; --ok-bg:#E4F4EA; --bad:#b3341f; --bad-bg:#FDEEE7; --tip-bg:#EAF1FB;
+  --sans:'IBM Plex Sans','Segoe UI',Arial,sans-serif; --mono:'IBM Plex Mono','Courier New',monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1422; --panel:#161F31; --ink:#E7EBF3; --soft:#B3BCCB; --muted:#8F9BAF; --line:#2A3650; --scope:#0F1728;
+    --an:#5b9df0; --mu:#f08a57; --cu:#3fc4ad; --di:#a58be8;
+    --ghost:#44526B; --grid:#1E2A42; --ok:#5fcf93; --ok-bg:#12301f; --bad:#f28a76; --bad-bg:#3A2418; --tip-bg:#13233b; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1422; --panel:#161F31; --ink:#E7EBF3; --soft:#B3BCCB; --muted:#8F9BAF; --line:#2A3650; --scope:#0F1728;
+  --an:#5b9df0; --mu:#f08a57; --cu:#3fc4ad; --di:#a58be8;
+  --ghost:#44526B; --grid:#1E2A42; --ok:#5fcf93; --ok-bg:#12301f; --bad:#f28a76; --bad-bg:#3A2418; --tip-bg:#13233b; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg); color:var(--ink); font-family:var(--sans); font-size:16px; line-height:1.55; margin:0;
+  padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px)); padding-block:0}
+.wrap{max-width:1180px; margin:0 auto; padding-block:28px 56px; display:flex; flex-direction:column; gap:26px}
+header{display:flex; flex-direction:column; gap:8px}
+.eyebrow{font-family:var(--mono); font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--an)}
+h1{font-size:clamp(28px,4.4vw,42px); font-weight:600; margin:0; text-wrap:balance; line-height:1.12}
+header p{margin:0; color:var(--soft); max-width:68ch}
+nav.toc{display:flex; flex-wrap:wrap; gap:8px}
+nav.toc a{font:500 14px var(--sans); color:var(--ink); text-decoration:none; padding:6px 12px; border:1px solid var(--line); border-radius:999px; background:var(--panel)}
+nav.toc a:hover{border-color:var(--an)}
+nav.toc a:focus-visible{outline:3px solid var(--an); outline-offset:2px}
+section.lab{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:24px; display:flex; flex-direction:column; gap:20px; scroll-margin-top:12px}
+.parte{font-family:var(--mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted)}
+h2{font-size:24px; margin:2px 0 6px; font-weight:600; text-wrap:balance; line-height:1.2}
+h3{font-size:16px; margin:0; font-weight:600}
+.lead{margin:0; color:var(--soft); max-width:72ch}
+.lead b, .note b{color:var(--ink); font-weight:600}
+.note{margin:0; font-size:14px; color:var(--soft); max-width:80ch}
+code,.m{font-family:var(--mono); font-size:.94em}
+/* tarjetas de motivación */
+.why{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px}
+.why div{background:var(--scope); border:1px solid var(--line); border-radius:8px; padding:14px 16px; min-width:0}
+.why p{margin:4px 0 0; font-size:14px; color:var(--soft)}
+/* controles */
+.ctrlbar{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:16px 24px; align-items:start}
+.field{display:flex; flex-direction:column; gap:6px; min-width:0}
+.field label,.field .lbl{font-size:13px; font-weight:500; color:var(--soft); display:flex; justify-content:space-between; gap:8px}
+.field output{font-family:var(--mono); color:var(--ink); font-variant-numeric:tabular-nums}
+input[type=range]{width:100%; accent-color:var(--an)}
+.seg{display:flex; flex-wrap:wrap; gap:6px}
+.seg button{font:500 14px var(--sans); padding:7px 12px; border-radius:6px; border:1px solid var(--line); background:var(--scope); color:var(--ink); cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink); color:var(--panel); border-color:var(--ink)}
+button.btn{font:600 14px var(--sans); padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--ink); cursor:pointer}
+button.btn.primary{background:var(--an); color:#fff; border-color:var(--an)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--an); outline-offset:2px}
+.readout{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px}
+.readout div{background:var(--scope); border:1px solid var(--line); border-radius:6px; padding:8px 10px; display:flex; flex-direction:column; min-width:0}
+.readout span{font-size:12px; color:var(--muted)}
+.readout b{font-family:var(--mono); font-weight:500; font-size:17px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere}
+/* cuatro señales */
+.colh{display:grid; grid-template-columns:1fr 1fr; gap:16px; font-family:var(--mono); font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:-8px}
+.four{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+.pn{display:flex; flex-direction:column; gap:8px; min-width:0}
+.pn .hd{display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap}
+.pn .nm{display:flex; align-items:center; gap:8px; font-weight:600}
+.pn .sw{width:22px; height:4px; border-radius:2px; display:inline-block}
+.chips{display:flex; gap:6px; flex-wrap:wrap}
+.chip{font-size:12px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--soft); background:var(--scope); white-space:nowrap}
+canvas{width:100%; height:auto; background:var(--scope); border:1px solid var(--line); border-radius:6px; display:block; max-width:100%}
+.pn .lis{align-self:flex-start}
+/* predicciones y retos */
+.predict{background:var(--tip-bg); border:1px solid var(--line); border-radius:8px; padding:16px; display:flex; flex-direction:column; gap:10px}
+.predict .tag{font-family:var(--mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--an)}
+.predict .pq{margin:0; font-weight:500}
+.opts{display:flex; flex-direction:column; gap:6px}
+.opts label{display:flex; gap:10px; align-items:flex-start; font-size:15px; cursor:pointer; padding:6px 8px; border-radius:6px; border:1px solid transparent}
+.opts label:hover{border-color:var(--line)}
+.opts input{margin-top:4px; width:16px; height:16px; accent-color:var(--an); flex:none}
+.opts label.right{background:var(--ok-bg); border-color:var(--ok)}
+.opts label.wrong{background:var(--bad-bg); border-color:var(--bad)}
+.fb{margin:0; font-weight:600; font-size:15px}
+.fb.ok{color:var(--ok)} .fb.no{color:var(--bad)}
+.expl{margin:0; font-size:14px; color:var(--soft); max-width:80ch}
+.predict .row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+/* tabla de muestras */
+.tbl{overflow-x:auto; border:1px solid var(--line); border-radius:6px}
+table.v{border-collapse:collapse; font-family:var(--mono); font-size:13px; font-variant-numeric:tabular-nums; width:100%}
+table.v th,table.v td{padding:5px 9px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap}
+table.v th{color:var(--muted); font-weight:500; text-align:left}
+table.v tr:last-child td,table.v tr:last-child th{border-bottom:none}
+table.v td.sel,table.v th.sel{background:var(--tip-bg); color:var(--mu); font-weight:500}
+.eq{font-family:var(--mono); font-size:15px; background:var(--scope); border:1px solid var(--line); border-radius:6px; padding:8px 12px; overflow-wrap:anywhere}
+/* operaciones */
+.two{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+.legend{display:flex; gap:14px; flex-wrap:wrap; font-size:13px; color:var(--soft)}
+.legend i{display:inline-block; width:18px; height:3px; vertical-align:middle; margin-right:5px; border-radius:2px}
+/* imagen */
+.imgrow{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr); gap:16px; align-items:start}
+.imgrow figure{margin:0; display:flex; flex-direction:column; gap:6px; min-width:0}
+.imgrow figcaption{font-size:13px; color:var(--soft)}
+.imgrow canvas{image-rendering:pixelated; aspect-ratio:1; touch-action:none}
+#idig{cursor:crosshair}
+.mat{display:grid; gap:2px; font-family:var(--mono); font-size:12px; font-variant-numeric:tabular-nums}
+.mat div{display:flex; align-items:center; justify-content:center; height:30px; border-radius:3px; min-width:0}
+.mat .ix{color:var(--muted); font-size:11px}
+.mat .c{outline:2px solid var(--mu); outline-offset:-2px}
+/* juego */
+.game{display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:20px; align-items:start}
+.q-card{background:var(--scope); border:1px solid var(--line); border-radius:8px; padding:16px; min-height:120px; display:flex; flex-direction:column; justify-content:center}
+.q-card p{margin:0; font-size:17px}
+.answers{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.answers button{font:600 15px var(--sans); padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; text-align:left; display:flex; align-items:center; gap:8px}
+.answers button:disabled{cursor:default; opacity:.9}
+.answers button .sw{width:14px; height:14px; border-radius:50%; flex:none}
+.answers button.right{background:var(--ok-bg); border-color:var(--ok)}
+.answers button.wrong{background:var(--bad-bg); border-color:var(--bad)}
+.prog{font-family:var(--mono); font-size:13px; color:var(--muted); display:flex; justify-content:space-between; gap:8px}
+.bar{height:6px; background:var(--line); border-radius:3px; overflow:hidden}
+.bar i{display:block; height:100%; background:var(--an); width:0; transition:width .25s}
+/* adelanto */
+.teaser{border:1px dashed var(--muted); border-radius:10px; padding:16px; display:flex; flex-direction:column; gap:14px}
+.teaser .tg{font-family:var(--mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--mu)}
+.teaser h3{font-size:18px}
+footer{font-size:13px; color:var(--muted)}
+@media (max-width:860px){
+  .four,.two,.game,.imgrow{grid-template-columns:1fr}
+  .colh{display:none}
+  .answers{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){ *{transition:none!important} }
+:root{ --la-fill:#FFE8A3; --la-line:#14213D; --la-wave:#d9591f; }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --la-fill:#F2D27A; --la-line:#0E1422; --la-wave:#f08a57; } }
+:root[data-theme="dark"]{ --la-fill:#F2D27A; --la-line:#0E1422; --la-wave:#f08a57; }
+/* mascota La */
+.la{display:flex; align-items:center; gap:12px; background:var(--scope); border:1px solid var(--line); border-left:4px solid var(--mu); border-radius:8px; padding:10px 14px}
+.la-av{width:44px; height:44px; flex:none}
+.la p{margin:0; font-size:15px; color:var(--soft)}
+.la p b{color:var(--ink)}
+/* deslizadores de armónicos */
+.hs{display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px 16px}
+.hs .field label{font-family:var(--mono); font-size:12px}
+.stopbtn{font:600 14px var(--sans); padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--ink); cursor:pointer}
+.legend .btn,.legend .stopbtn{margin-left:auto}
+.legend .btn+.stopbtn{margin-left:0}
+.pn canvas,.lab>canvas{touch-action:manipulation}
+.tbl{max-width:100%}
+.chain{display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px}
+.bx{border:2px solid var(--line); border-radius:8px; padding:10px 14px; background:var(--scope); font-family:var(--mono); font-size:15px; text-align:center}
+.bx.on{border-color:var(--mu); background:var(--tip-bg); color:var(--ink); font-weight:500}
+.bx.off{border-style:dashed; color:var(--muted); font-size:13px}
+.ar{font-size:20px; color:var(--muted)}
+.sub{display:none; flex-direction:column; gap:14px} .sub.on{display:flex}
+canvas.px{image-rendering:pixelated; aspect-ratio:1; max-width:100%}
+.imgs{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px}
+.imgs figure{margin:0; display:flex; flex-direction:column; gap:6px; min-width:0} .imgs figcaption{font-size:13px; color:var(--soft)}
+@media (max-width:860px){.imgs{grid-template-columns:1fr}}
+
+/* ---- navegación común entre laboratorios ---- */
+.labnav{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; padding:10px 0 4px; font:500 14px var(--sans); border-bottom:1px solid var(--line); margin-bottom:6px}
+.labnav a{color:var(--ink); text-decoration:none; padding:5px 10px; border:1px solid var(--line); border-radius:999px; background:var(--panel); white-space:nowrap}
+.labnav a:hover{border-color:var(--muted)}
+.labnav .where{font-family:var(--mono); font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+.labnav .pn2{display:flex; gap:8px}
+.nextlab{display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px 20px}
+.nextlab a{color:var(--ink); text-decoration:none; font:600 15px var(--sans)}
+.nextlab a.go{background:var(--an); color:#fff; padding:10px 16px; border-radius:8px}
+.nextlab a.go b{color:#fff}
+.nextlab span{color:var(--muted); font-size:14px}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="la" viewBox="0 0 48 48">
+    <path d="M24 17c-5-3 5-6 0-9s5-6 0-8" transform="translate(0 4)" fill="none" stroke="var(--la-wave)" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="24" cy="6" r="2.6" fill="var(--la-wave)"/>
+    <circle cx="24" cy="31" r="15" fill="var(--la-fill)" stroke="var(--la-line)" stroke-width="2"/>
+    <circle cx="19" cy="29" r="2.1" fill="var(--la-line)"/><circle cx="29" cy="29" r="2.1" fill="var(--la-line)"/>
+    <path d="M19.5 35.5q4.5 3.5 9 0" fill="none" stroke="var(--la-line)" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
+</svg>
+
+
+<div class="wrap">
+  <nav class="labnav" aria-label="Laboratorios de la asignatura"><a href="index.html">← Todos los laboratorios</a><span class="where">Proyecto final · laboratorio 8 de 8</span><span class="pn2"><a href="eeg_vr.html" aria-label="Anterior: Leer emociones en realidad virtual">‹ Anterior</a><a href="index.html">Fin ›</a></span></nav>
+  <header>
+    <span class="eyebrow">Señales y Sistemas · Proyecto final · Laboratorio de investigación</span>
+    <h1>El concurso de Aracne</h1>
+    <p>En el mito, la tejedora Aracne desafió a la diosa Atenea a un concurso de tapices. Velázquez lo pintó en "Las hilanderas". Hoy, en el Museo del Prado, los lienzos se investigan contando sus hilos en radiografías, con un programa que se llama precisamente Aracne. Para contarlos se usa lo que has aprendido en la asignatura: la correlación, el espectro en dos dimensiones y la DFT.</p>
+    <p class="note"><b>Importante:</b> las imágenes de esta página son <b>texturas simuladas</b> en el navegador: imitan cuadros y radiografías de lienzos, pero no son obras reales.</p>
+    <nav class="toc" aria-label="Partes del laboratorio">
+      <a href="#s0">El mito y el programa</a><a href="#s1">1 · Una cita</a><a href="#s2">2 · Una fila</a><a href="#s3">3 · El hilo roto</a><a href="#s4">4 · Espectro 2D</a><a href="#s5">5 · Contar hilos</a><a href="#s6">6 · Mapa</a><a href="#s7">7 · Promediar</a><a href="#s8">8 · Reto</a><a href="#s9">9 · Tu turno</a>
+    </nav>
+  </header>
+
+  <!-- 0 -->
+  <section class="lab" id="s0" aria-labelledby="h0">
+    <div><h2 id="h0">El mito, el cuadro y el programa Aracne</h2>
+      <p class="lead">Muchos lienzos antiguos están <b>forrados</b>: tras el incendio del Alcázar de Madrid de 1734, se les pegó por detrás una tela nueva para reforzarlos, y ya no se ve el tejido original. Pero una <b>radiografía</b> sí lo ve: la preparación del lienzo lleva plomo y rellena los huecos entre hilos, así que la trama aparece como un patrón de cuadritos. La <b>densidad de hilos</b> (hilos por centímetro en cada dirección) es como la huella dactilar de la tela.</p></div>
+    <div class="why">
+      <div><h3>El programa Aracne</h3><p>Desarrollado por el Departamento de Teoría de la Señal y Comunicaciones de la Universidad de Sevilla y el Museo del Prado. Investigadores principales: Laura Alba Carcelén (Prado) y Juan José Murillo Fuentes (US). Diseño de la interfaz: Irene Fondón. Estudios teóricos: Francisco Simois. Depuración: Marta Ternero, Pablo Aguilera y Lucía Córdoba.</p></div>
+      <div><h3>Un poco de historia</h3><p>2012: visita de Ingrid Daubechies, pionera del análisis de lienzos con señales. 2013: empieza el proyecto. 2016: registro del programa. 2018: artículo sobre la densidad espectral. Hoy está disponible en abierto.</p></div>
+      <div><h3>El modelo</h3><p>La radiografía es i = b ∗ h: la forma de un "cuadrito" b convolucionada con una red de deltas h, una por cruce de hilos. En frecuencia, I(f) = B(f)·H(f): picos en f<sub>v</sub> = 1/d<sub>v</sub> y f<sub>h</sub> = 1/d<sub>h</sub>.</p></div>
+    </div>
+    <div class="la"><svg class="la-av" aria-hidden="true"><use href="#la"/></svg><p><b>El La dice:</b> contar hilos a mano con lupa cuesta horas. Con la DFT, segundos.</p></div>
+  </section>
+
+  <!-- 1 -->
+  <section class="lab" id="s1" aria-labelledby="h1b">
+    <div><span class="parte">Parte 1</span><h2 id="h1b">Encontrar una cita dentro de un cuadro</h2>
+      <p class="lead">En el fondo de "Las hilanderas" hay un tapiz que copia "El rapto de Europa" de Tiziano: una <b>cita</b>. ¿Cómo encuentra un ordenador un trozo de un cuadro dentro de otro? Con la <b>correlación en 2D</b>: se desliza el fragmento por toda la imagen y en cada posición se mide el parecido con el coeficiente de correlación ρ, entre −1 y 1. Aquí el fragmento no es idéntico: es una copia, con otros colores y algo de ruido, como haría un pintor.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><label for="n1">Diferencia entre la copia y el original <output id="on1">0,15</output></label><input id="n1" type="range" min="0" max="1" step="0.05" value="0.15"></div>
+      <div class="field"><span class="lbl">Búsqueda</span><div class="seg"><button type="button" id="go1">▶ Buscar la cita</button></div></div>
+    </div>
+    <div class="two">
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>El cuadro (toca para colocar el fragmento)</span><span class="chip">recuadro: posición actual</span></div>
+        <canvas id="c1a" width="600" height="400" role="img" aria-label="Cuadro simulado"></canvas></div>
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--di)"></i>Mapa de ρ en cada posición</span><span class="chip">claro: mucho parecido</span></div>
+        <canvas id="c1b" width="600" height="400" role="img" aria-label="Mapa de correlación"></canvas></div>
+    </div>
+    <div class="ctrlbar" style="align-items:center">
+      <div class="pn" style="max-width:160px"><div class="hd"><span class="nm">La copia</span></div><canvas id="c1c" width="160" height="160" role="img" aria-label="Fragmento a buscar"></canvas></div>
+      <div class="readout" style="flex:1">
+        <div><span>ρ en la posición actual</span><b id="r1a"></b></div>
+        <div><span>ρ máximo encontrado</span><b id="r1b"></b></div>
+        <div><span>¿Dónde?</span><b id="r1c" style="font-size:14px"></b></div>
+      </div>
+    </div>
+    <div class="predict" data-correct="b" id="p1">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">La copia no es idéntica al original. ¿Qué valor tendrá ρ en el sitio correcto?</p>
+      <div class="opts">
+        <label><input type="radio" name="p1" value="a"> Exactamente 1: es el mismo dibujo.</label>
+        <label><input type="radio" name="p1" value="b"> Menor que 1, pero claramente mayor que en cualquier otro sitio.</label>
+        <label><input type="radio" name="p1" value="c"> Cerca de 0, porque los colores son distintos.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>ρ = 1 solo si el fragmento es una versión escalada del original. La correlación normalizada no se fija en el brillo medio ni en el contraste, solo en la <b>forma</b>, así que una copia con otros colores sigue dando un pico claro (en el estudio del cuadro salía ρ máx ≈ 0,78). Sube la diferencia hasta 1 y mira cuándo deja de destacar.</p>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="lab" id="s2" aria-labelledby="h2b">
+    <div><span class="parte">Parte 2</span><h2 id="h2b">La trama es un patrón que se repite: una fila en 1D</h2>
+      <p class="lead">Si recorres la radiografía en horizontal, cruzas los hilos verticales uno tras otro: la intensidad sube y baja con un periodo d<sub>v</sub> (la distancia entre hilos). Es una señal casi periódica, así que su espectro tiene un pico en <b>f = 1/d<sub>v</sub></b>, medido en <b>hilos por centímetro</b>. La imagen está muestreada con R píxeles por centímetro, y la DFT de N muestras da un punto cada R/N.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><label for="d2">Densidad de hilos <output id="od2">14 hilos/cm</output></label><input id="d2" type="range" min="6" max="40" step="0.5" value="14"></div>
+      <div class="field"><label for="R2">Resolución del escáner R <output id="oR2">200 px/cm</output></label><input id="R2" type="range" min="20" max="200" step="5" value="200"></div>
+    </div>
+    <div class="readout">
+      <div><span>Distancia entre hilos d<sub>v</sub></span><b id="r2a"></b></div>
+      <div><span>Pico de la DFT</span><b id="r2b"></b></div>
+      <div><span>Nyquist: densidad máxima R/2</span><b id="r2c"></b></div>
+    </div>
+    <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--an)"></i>Una fila de la radiografía (2 cm)</span><span class="chip">x en cm</span></div>
+      <canvas id="c2a" width="1000" height="200" role="img" aria-label="Fila de la radiografía"></canvas></div>
+    <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>|X[k]| de la fila (N = 512, con ceros)</span><span class="chip">f en hilos/cm</span></div>
+      <canvas id="c2b" width="1000" height="240" role="img" aria-label="Espectro de la fila"></canvas></div>
+    <div class="predict" data-correct="c" id="p2">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">Con densidad 30 hilos/cm, bajas la resolución del escáner a R = 40 px/cm. ¿Qué mide la DFT?</p>
+      <div class="opts">
+        <label><input type="radio" name="p2" value="a"> 30 hilos/cm, pero con menos precisión.</label>
+        <label><input type="radio" name="p2" value="b"> Nada: desaparece el pico.</label>
+        <label><input type="radio" name="p2" value="c"> Unos 10 hilos/cm: 30 &gt; R/2 = 20, hay aliasing y el pico se pliega a |30 − 40| = 10.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>Es el tema de muestreo con otras unidades: para contar hasta D hilos/cm hace falta R &gt; 2D píxeles/cm. Con R = 200 px/cm se puede llegar a 100 hilos/cm, de sobra para cualquier lienzo.</p>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="lab" id="s3" aria-labelledby="h3b">
+    <div><span class="parte">Parte 3</span><h2 id="h3b">El hilo roto: correlación global frente a local</h2>
+      <p class="lead">Comparamos una fila del lienzo con una trama ideal, perfectamente regular. Si hay un <b>hilo roto</b>, el coeficiente de correlación de toda la fila apenas lo nota: un hilo entre muchos. Pero si mides ρ en una <b>ventana local</b> que se mueve por la fila, el defecto salta a la vista. Es la idea de mirar por ventanas que usa Aracne.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><span class="lbl">Hilo</span><div class="seg" id="sg3"><button type="button" data-v="0" aria-pressed="false">Sano</button><button type="button" data-v="1" aria-pressed="true">Roto</button></div></div>
+      <div class="field"><label for="w3">Anchura de la ventana local <output id="ow3">3 hilos</output></label><input id="w3" type="range" min="2" max="12" step="1" value="3"></div>
+    </div>
+    <div class="readout">
+      <div><span>ρ global (toda la fila)</span><b id="r3a"></b></div>
+      <div><span>ρ local mínimo</span><b id="r3b"></b></div>
+      <div><span>Posición del mínimo</span><b id="r3c"></b></div>
+    </div>
+    <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--an)"></i>Fila del lienzo (azul) y trama ideal (gris)</span><span class="chip">x en hilos</span></div>
+      <canvas id="c3a" width="1000" height="200" role="img" aria-label="Fila con hilo roto"></canvas></div>
+    <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--di)"></i>ρ local a lo largo de la fila</span><span class="chip">x en hilos</span></div>
+      <canvas id="c3b" width="1000" height="200" role="img" aria-label="Correlación local"></canvas></div>
+    <div class="predict" data-correct="a" id="p3">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">Haces la ventana local más ancha (12 hilos). ¿Qué le pasa al mínimo de ρ local?</p>
+      <div class="opts">
+        <label><input type="radio" name="p3" value="a"> Sube: el hilo roto pesa menos dentro de una ventana grande, y se parece más a la correlación global.</label>
+        <label><input type="radio" name="p3" value="b"> Baja todavía más.</label>
+        <label><input type="radio" name="p3" value="c"> No cambia.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>Es el compromiso de todas las ventanas: una ventana pequeña localiza bien los detalles, pero mide con más ruido; una grande mide con precisión, pero mezcla zonas. Aracne usa ventanas de 1 a 2 cm.</p>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="lab" id="s4" aria-labelledby="h4b">
+    <div><span class="parte">Parte 4</span><h2 id="h4b">El espectro 2D del tejido</h2>
+      <p class="lead">La DFT también existe en dos dimensiones: X[k<sub>x</sub>, k<sub>y</sub>] = Σ Σ x[m, n]·e^(−j2π(k<sub>x</sub>m + k<sub>y</sub>n)/N). Una trama con hilos verticales cada d<sub>v</sub> y horizontales cada d<sub>h</sub> da <b>picos en (±f<sub>v</sub>, 0) y (0, ±f<sub>h</sub>)</b>, más picos en las diagonales por los cruces. Cambia las densidades y gira la tela.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><label for="fv4"><span>Hilos verticales f<sub>v</sub></span> <output id="ofv4">14 hilos/cm</output></label><input id="fv4" type="range" min="6" max="30" step="0.5" value="14"></div>
+      <div class="field"><label for="fh4"><span>Hilos horizontales f<sub>h</sub></span> <output id="ofh4">10 hilos/cm</output></label><input id="fh4" type="range" min="6" max="30" step="0.5" value="10"></div>
+      <div class="field"><label for="th4">Giro de la tela <output id="oth4">0°</output></label><input id="th4" type="range" min="-30" max="30" step="1" value="0"></div>
+    </div>
+    <div class="two">
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--an)"></i>Radiografía simulada (1,28 cm × 1,28 cm)</span><span class="chip">R = 200 px/cm</span></div>
+        <canvas id="c4a" class="px" width="256" height="256" role="img" aria-label="Textura de la tela"></canvas></div>
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i><span>|X[k<sub>x</sub>, k<sub>y</sub>]| (centro = frecuencia 0)</span></span><span class="chip">de −50 a 50 hilos/cm</span></div>
+        <canvas id="c4b" class="sq" width="600" height="600" role="img" aria-label="Espectro 2D"></canvas></div>
+    </div>
+    <div class="readout">
+      <div><span>Pico más fuerte cerca del eje horizontal</span><b id="r4a"></b></div>
+      <div><span>Ángulo de ese pico</span><b id="r4b"></b></div>
+    </div>
+    <div class="predict" data-correct="b" id="p4">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">Giras la tela 20°. ¿Qué pasa con los picos del espectro?</p>
+      <div class="opts">
+        <label><input type="radio" name="p4" value="a"> No se mueven: la densidad es la misma.</label>
+        <label><input type="radio" name="p4" value="b"> Giran también 20°, a la misma distancia del centro.</label>
+        <label><input type="radio" name="p4" value="c"> Se alejan del centro.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>Girar una imagen gira su espectro el mismo ángulo. La distancia al centro sigue siendo la densidad. Por eso Aracne puede medir también la orientación de los hilos.</p>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="lab" id="s5" aria-labelledby="h5b">
+    <div><span class="parte">Parte 5</span><h2 id="h5b">Contar hilos como Aracne</h2>
+      <p class="lead">Esta es la radiografía simulada de un lienzo de 6 cm × 4 cm. Toca en cualquier punto: se toma una <b>ventana</b> alrededor, se calcula su DFT 2D <b>con ceros hasta N = 512</b> (más puntos sobre la misma curva, como en la parte 5 de DTFT y DFT) y se buscan los picos sobre los ejes. Su posición k da la densidad: <b>f = k·R/N</b>.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><span class="lbl">Ventana</span><div class="seg" id="sg5"><button type="button" data-v="200" aria-pressed="true">1 cm</button><button type="button" data-v="400" aria-pressed="false">2 cm</button></div></div>
+    </div>
+    <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--an)"></i>Radiografía del lienzo (toca para elegir la ventana)</span><span class="chip">6 cm × 4 cm</span></div>
+      <canvas id="c5a" width="1200" height="800" role="img" aria-label="Radiografía del lienzo"></canvas></div>
+    <div class="two">
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--an)"></i>Ventana elegida</span></div>
+        <canvas id="c5b" class="px" width="200" height="200" role="img" aria-label="Ventana elegida"></canvas></div>
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>Su espectro 2D y los picos encontrados</span><span class="chip">de −40 a 40 hilos/cm</span></div>
+        <canvas id="c5c" class="sq" width="600" height="600" role="img" aria-label="Espectro de la ventana"></canvas></div>
+    </div>
+    <div class="readout">
+      <div><span>Hilos verticales</span><b id="r5a"></b></div>
+      <div><span>Hilos horizontales</span><b id="r5b"></b></div>
+      <div><span>Separación entre puntos R/N</span><b id="r5c"></b></div>
+      <div><span>Posición de la ventana</span><b id="r5d"></b></div>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="lab" id="s6" aria-labelledby="h6b">
+    <div><span class="parte">Parte 6</span><h2 id="h6b">El mapa de densidad del lienzo</h2>
+      <p class="lead">Repitiendo el cálculo en ventanas por todo el lienzo se obtiene un <b>mapa de densidad</b>. Los telares de la época no eran perfectos: los hilos se juntan cerca de los <b>orillos</b> (los bordes de la pieza de tela). Esa variación también es parte de la huella.</p></div>
+    <div class="ctrlbar"><div class="field"><span class="lbl">Cálculo</span><div class="seg"><button type="button" id="go6">▶ Calcular el mapa (77 ventanas)</button></div></div></div>
+    <div class="two">
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--cu)"></i>Densidad de hilos verticales</span><span class="chip" id="ch6">hilos/cm</span></div>
+        <canvas id="c6a" width="900" height="600" role="img" aria-label="Mapa de densidad"></canvas></div>
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>Histograma de las 77 medidas</span><span class="chip">hilos/cm</span></div>
+        <canvas id="c6b" width="900" height="600" role="img" aria-label="Histograma"></canvas></div>
+    </div>
+    <div class="readout">
+      <div><span>Densidad en el centro</span><b id="r6a">—</b></div>
+      <div><span>Densidad junto al borde</span><b id="r6b">—</b></div>
+      <div><span>Media de todo el lienzo</span><b id="r6c">—</b></div>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="lab" id="s7" aria-labelledby="h7b">
+    <div><span class="parte">Parte 7</span><h2 id="h7b">Cuando una ventana engaña: promediar</h2>
+      <p class="lead">En algunos lienzos la radiografía es muy ruidosa: manchas, pinceladas y grietas meten picos que no son hilos. Con una sola ventana, el pico más alto puede ser falso. Si se <b>promedia |X|² de muchas ventanas</b> (la densidad espectral, como el método de Welch), lo que es igual en todas, los hilos, se refuerza, y lo que cambia de una a otra, se diluye. Le pasó al estudiar un cuadro de Goya: a mano salían unos 10 hilos/cm; la DFT de una ventana daba 5,15; el promedio, 9,96.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><label for="K7">Ventanas promediadas K <output id="oK7">1</output></label><input id="K7" type="range" min="1" max="169" step="1" value="1"></div>
+    </div>
+    <div class="readout">
+      <div><span>Pico más alto</span><b id="r7a"></b></div>
+      <div><span>¿Es el de los hilos?</span><b id="r7b"></b></div>
+    </div>
+    <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>Promedio de |X[k]|² de K ventanas</span><span class="chip">f en hilos/cm</span></div>
+      <canvas id="c7" width="1000" height="280" role="img" aria-label="Espectro promediado"></canvas></div>
+    <div class="predict" data-correct="b" id="p7">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">¿Por qué el promedio encuentra los hilos y una sola ventana no?</p>
+      <div class="opts">
+        <label><input type="radio" name="p7" value="a"> Porque promediar mejora la resolución en frecuencia.</label>
+        <label><input type="radio" name="p7" value="b"> Porque los hilos dan un pico en la misma frecuencia en todas las ventanas y las manchas no: al promediar, el pico de los hilos se mantiene y los falsos se reparten.</label>
+        <label><input type="radio" name="p7" value="c"> Porque las ventanas promediadas son más grandes.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>Es la misma idea que en el laboratorio de EEG: promediar reduce la varianza del espectro. Cada ventana sigue midiendo 1 cm, así que la resolución no cambia.</p>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section class="lab" id="s8" aria-labelledby="h8b">
+    <div><span class="parte">Parte 8</span><h2 id="h8b">Reto: ¿qué lienzos salieron de la misma pieza de tela?</h2>
+      <p class="lead">Rubens copió en Madrid, en 1628-29, dos cuadros de Tiziano: "Adán y Eva" y "El rapto de Europa". Con Aracne se vio que sus dos lienzos tienen la misma huella (unos 18 y 18,28 hilos/cm): salieron de la misma pieza de tela. Aquí tienes seis lienzos simulados. Mide cada uno y marca los <b>dos</b> que comparten tela.</p></div>
+    <div class="quad" id="cards8" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))"></div>
+    <div class="row" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button type="button" class="btn primary" id="chk8">Comprobar</button><span class="fb" id="fb8" hidden></span></div>
+  </section>
+
+  <!-- 9 -->
+  <section class="lab" id="s9" aria-labelledby="h9b">
+    <div><span class="parte">Parte 9</span><h2 id="h9b">Tu turno: cuenta hilos con una calculadora</h2>
+      <p class="lead">Una ventana de radiografía escaneada a <b>R = 200 px/cm</b> se ha completado con ceros hasta <b>N = 512</b>. En su DFT 2D el pico más fuerte está en <b>k<sub>x</sub> = 46, k<sub>y</sub> = 3</b> (contando desde el centro).</p></div>
+    <div class="ctrlbar">
+      <div class="field"><label for="q9a">¿Cuántos hilos/cm? (f = R·√(k<sub>x</sub>² + k<sub>y</sub>²)/N)</label><input id="q9a" type="text" inputmode="decimal" style="font:500 16px var(--mono);padding:6px 8px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;width:140px"></div>
+      <div class="field"><label for="q9b">¿Qué ángulo tienen los hilos? (grados)</label><input id="q9b" type="text" inputmode="decimal" style="font:500 16px var(--mono);padding:6px 8px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;width:140px"></div>
+      <div class="field"><label for="q9c">Resolución mínima para contar hasta 40 hilos/cm (px/cm)</label><input id="q9c" type="text" inputmode="numeric" style="font:500 16px var(--mono);padding:6px 8px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;width:140px"></div>
+      <div class="field"><span class="lbl">&nbsp;</span><button type="button" class="btn primary" id="chk9">Comprobar</button></div>
+    </div>
+    <p class="fb" id="fb9" hidden></p>
+    <p class="expl" id="ex9" hidden></p>
+    <div class="game">
+      <div class="gl">
+        <div class="prog"><span id="gprog">Pregunta 1 de 8</span><span id="gscore">Aciertos: 0</span></div>
+        <div class="bar"><i id="gbar"></i></div>
+        <div class="q-card" id="gq"></div>
+        <canvas id="gcan" width="900" height="300" role="img" aria-label="Figura de la pregunta" hidden></canvas>
+      </div>
+      <div class="gr">
+        <div class="answers" id="gans"></div>
+        <p class="fb" id="gfb" hidden></p>
+        <p class="expl" id="gex" hidden></p>
+        <div class="row" style="display:flex;gap:10px"><button type="button" class="btn primary" id="gnext" hidden>Siguiente</button></div>
+      </div>
+    </div>
+    <div class="why">
+      <div><h3>Cuando Fourier no basta</h3><p>En lienzos muy irregulares, como algunos de Velázquez, los picos se emborronan. El proyecto Atenea usa <b>aprendizaje profundo</b> para contar hilos donde la DFT falla, y una red siamesa para comparar telas.</p></div>
+      <div><h3>Más allá de la pintura</h3><p>Las mismas técnicas se están probando con tejidos egipcios (tafetán de vendas de momias), con resultados aún preliminares.</p></div>
+      <div><h3>Para leer más</h3><p>El artículo de F. J. Simois y J. J. Murillo-Fuentes sobre la densidad espectral aplicada a lienzos (Signal Processing, 2018; arXiv 1705.10060).</p></div>
+    </div>
+    <div class="la"><svg class="la-av" aria-hidden="true"><use href="#la"/></svg><p><b>El La dice:</b> lo que habéis aprendido en Señales y Sistemas sirve para descubrir secretos en el Prado. Nada mal para una asignatura de segundo.</p></div>
+  </section>
+
+    <div class="nextlab"><span>Has llegado al último laboratorio.</span><a class="go" href="index.html">Volver a todos los laboratorios</a></div>
+
+  <footer>© 2026 Irene Fondón García · CC BY-NC-SA 4.0 · Producción asistida por IA (Claude, Anthropic). Imágenes simuladas en el navegador; no son radiografías ni cuadros reales. Basado en el programa Aracne (Universidad de Sevilla y Museo del Prado). Notación: f = k·R/N (hilos/cm), R en píxeles por centímetro; f<sub>v</sub> = 1/d<sub>v</sub>, f<sub>h</sub> = 1/d<sub>h</sub>.</footer>
+</div>
+<script>
+
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt=(v,d=0)=>v.toLocaleString('es-ES',{maximumFractionDigits:d,minimumFractionDigits:d});
+const fm=(v,d=2)=>v.toLocaleString('es-ES',{maximumFractionDigits:d});
+const TAU=2*Math.PI, PI=Math.PI, MONO='"IBM Plex Mono", "Courier New", monospace';
+const MINUS=s=>String(s).replace(/-/g,'−');
+const SUBD='₀₁₂₃₄₅₆₇₈₉';
+const sub=n=>String(n).split('').map(d=>d==='-'?'₋':SUBD[+d]).join('');
+const Sa=x=>Math.abs(x)<1e-12?1:Math.sin(x)/x;
+function seg(id,cb){const g=$(id);g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));cb(b.dataset.v);});}
+function geom(c){const r=c.clientWidth||c.width;const k=Math.max(1,c.width/r);const u=11.5*k;return{W:c.width,H:c.height,k,u,pl:3.4*u,pr:1.2*u,pt:1.2*u,pb:2.6*u};}
+
+/* ---------- predicciones ---------- */
+function initPredict(card,onDone){
+  card.querySelectorAll('input[type=radio]').forEach(r=>{r.id=card.id+'-'+r.value;});
+  const fb=card.querySelector('.fb'),ex=card.querySelector('.expl'),btn=card.querySelector('.chk');
+  btn.addEventListener('click',()=>{
+    const sel=card.querySelector('input:checked');
+    if(!sel){fb.hidden=false;fb.className='fb no';fb.textContent='Elige una opción antes de comprobar.';return;}
+    const ok=sel.value===card.dataset.correct;
+    card.querySelectorAll('.opts label').forEach(l=>{l.classList.remove('right','wrong');const v=l.querySelector('input').value;if(v===card.dataset.correct)l.classList.add('right');else if(v===sel.value)l.classList.add('wrong');});
+    fb.hidden=false;fb.className='fb '+(ok?'ok':'no');fb.textContent=ok?'Correcto.':'No exactamente. Lee la explicación.';
+    ex.hidden=false;
+    if(onDone)onDone(ok);
+  });
+}
+document.querySelectorAll('.predict[data-correct]').forEach(c=>initPredict(c));
+
+/* ---------- audio ---------- */
+let actx=null,node=null;
+function stopSound(){if(node){try{node.stop();}catch(e){}node=null;}}
+function playBuf(buf,rate){
+  try{
+    if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==='suspended')actx.resume();
+    stopSound();
+    const ab=actx.createBuffer(1,buf.length,rate);ab.copyToChannel(buf,0);
+    node=actx.createBufferSource();node.buffer=ab;
+    const gn=actx.createGain();gn.gain.value=0.5;node.connect(gn).connect(actx.destination);node.start();
+  }catch(e){}
+}
+function fade(x,ms,SR){const n=Math.round(ms/1000*SR);for(let i=0;i<n&&i<x.length;i++){const w=i/n;x[i]*=w;x[x.length-1-i]*=w;}return x;}
+function normalize(y,peak){let m=0;for(let i=0;i<y.length;i++)m=Math.max(m,Math.abs(y[i]));if(m>0)for(let i=0;i<y.length;i++)y[i]*=peak/m;return y;}
+document.querySelectorAll('.stopbtn').forEach(b=>b.addEventListener('click',stopSound));
+
+/* ---------- dibujo ---------- */
+function plotFrame(c,x0,x1,y0,y1,xt,yt,box){
+  const g=c.getContext('2d'),G=geom(c),{W,H,k,u,pl,pr}=G;
+  const top=box?box[0]:G.pt,bot=box?box[1]:H-G.pb;
+  const X=t=>pl+(t-x0)/(x1-x0)*(W-pl-pr),Y=v=>top+(y1-v)/(y1-y0)*(bot-top);
+  if(!box)g.clearRect(0,0,W,H);
+  g.font=u+'px '+MONO;g.lineWidth=k;g.setLineDash([]);
+  g.strokeStyle=css('--grid');
+  yt.forEach(([v])=>{g.beginPath();g.moveTo(pl,Y(v));g.lineTo(W-pr,Y(v));g.stroke();});
+  xt.forEach(([v])=>{g.beginPath();g.moveTo(X(v),top);g.lineTo(X(v),bot);g.stroke();});
+  if(y0<0&&y1>0){g.strokeStyle=css('--line');g.lineWidth=1.5*k;g.beginPath();g.moveTo(pl,Y(0));g.lineTo(W-pr,Y(0));g.stroke();}
+  g.fillStyle=css('--muted');g.textAlign='right';g.textBaseline='middle';
+  yt.forEach(([v,l])=>g.fillText(l,pl-.5*u,Y(v)));
+  g.textAlign='center';g.textBaseline='top';
+  xt.forEach(([v,l])=>g.fillText(l,X(v),bot+.5*u));
+  g.textBaseline='alphabetic';
+  const inv=px=>x0+(px-pl)/(W-pl-pr)*(x1-x0);
+  return {g,G,X,Y,inv,top,bot,k,u,W,H,pl,pr};
+}
+function clipBox(P){const {g,pl,W,pr,top,bot}=P;g.save();g.beginPath();g.rect(pl,top-2,W-pl-pr,bot-top+4);g.clip();}
+function curve(P,f,x0,x1,n,color,w){
+  const {g,X,Y,k}=P;clipBox(P);g.beginPath();
+  for(let i=0;i<=n;i++){const t=x0+(x1-x0)*i/n;const px=X(t),py=Y(f(t));i?g.lineTo(px,py):g.moveTo(px,py);}
+  g.strokeStyle=color;g.lineWidth=w*k;g.lineJoin='round';g.stroke();g.restore();
+}
+function stems(P,items,color,w,dot){
+  const {g,X,Y,k,u}=P;g.strokeStyle=color;g.fillStyle=color;g.lineWidth=w*k;
+  items.forEach(([x,y,col])=>{if(col){g.strokeStyle=col;g.fillStyle=col;}g.beginPath();g.moveTo(X(x),Y(0));g.lineTo(X(x),Y(y));g.stroke();if(dot){g.beginPath();g.arc(X(x),Y(y),.32*u,0,TAU);g.fill();}});
+}
+function bars(P,items,bw){
+  const {g,X,Y}=P;items.forEach(([x,y,col])=>{g.fillStyle=col;const x0=X(x)-bw/2;const y0=Y(0),y1=Y(y);g.fillRect(x0,Math.min(y0,y1),bw,Math.abs(y1-y0)||1);});
+}
+function label(P,txt,x,y,color,al){const {g,u}=P;g.font=u+'px '+MONO;g.fillStyle=color||css('--soft');g.textAlign=al||'left';g.textBaseline='alphabetic';g.fillText(txt,x,y);}
+
+
+/* ---------- utilidades nuevas ---------- */
+function curveGap(P,f,x0,x1,n,color,w){
+  const {g,X,Y,k}=P;clipBox(P);g.beginPath();let pen=false;
+  for(let i=0;i<=n;i++){const t=x0+(x1-x0)*i/n,v=f(t);if(!isFinite(v)){pen=false;continue;}const px=X(t),py=Y(v);if(pen)g.lineTo(px,py);else{g.moveTo(px,py);pen=true;}}
+  g.strokeStyle=color;g.lineWidth=w*k;g.lineJoin='round';g.stroke();g.restore();
+}
+function arrow(P,x,h,color,txt){
+  const {g,X,Y,k,u}=P;g.strokeStyle=color;g.fillStyle=color;g.lineWidth=2.6*k;
+  g.beginPath();g.moveTo(X(x),Y(0));g.lineTo(X(x),Y(h));g.stroke();
+  const hh=.9*u,sg=h>=0?1:-1;g.beginPath();g.moveTo(X(x),Y(h));g.lineTo(X(x)-.45*u,Y(h)+sg*hh);g.lineTo(X(x)+.45*u,Y(h)+sg*hh);g.closePath();g.fill();
+  if(txt)label(P,txt,X(x)+.7*u,Y(h)+.9*u,color);
+}
+function specBars(P,arr,x0,dx,fmax,color,w){ // arr[k] en f=x0+k·dx (solo hasta fmax)
+  const {g,X,Y,k,pl,W,pr}=P;g.strokeStyle=color;g.lineWidth=w*k;g.beginPath();
+  const cols=Math.floor(W-pl-pr),last=Math.min(arr.length-1,Math.floor((fmax-x0)/dx));
+  for(let c=0;c<cols;c++){
+    const fa=P.inv(pl+c),fb=P.inv(pl+c+1);let ia=Math.max(0,Math.floor((fa-x0)/dx)),ib=Math.min(last,Math.floor((fb-x0)/dx));if(ib<ia)ib=ia;if(ia>last)break;
+    let m=0;for(let i=ia;i<=ib;i++)if(arr[i]>m)m=arr[i];
+    g.moveTo(pl+c+.5,Y(0));g.lineTo(pl+c+.5,Y(m));
+  }
+  g.stroke();
+}
+
+/* ---------- utilidades del laboratorio ---------- */
+function tk(arr,suf,d){return arr.map((v,i)=>[v,MINUS(fm(v,d==null?2:d))+(suf&&i===arr.length-1?suf:'')]);}
+function rng(a,b,s){const r=[];for(let v=a;v<=b+1e-9;v+=s)r.push(+v.toFixed(6));return r;}
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function gauss(r){let u=0,v=0;while(!u)u=r();v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(TAU*v);}
+function fft(re,im,inv){
+  const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t;}}
+  for(let len=2;len<=n;len<<=1){const ang=(inv?2:-2)*PI/len,wr=Math.cos(ang),wi=Math.sin(ang);
+    for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<len/2;j++){const a=i+j,b=a+len/2,xr=re[b]*cr-im[b]*ci,xi=re[b]*ci+im[b]*cr;re[b]=re[a]-xr;im[b]=im[a]-xi;re[a]+=xr;im[a]+=xi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t;}}}
+  if(inv)for(let i=0;i<n;i++){re[i]/=n;im[i]/=n;}
+}
+const arrF=(arr,t0,dt)=>t=>{const i=Math.round((t-t0)/dt);return i>=0&&i<arr.length?arr[i]:0;};
+function fillCurve(P,f,x0,x1,n,color,alpha){
+  const {g,X,Y}=P;clipBox(P);g.beginPath();g.moveTo(X(x0),Y(0));
+  for(let i=0;i<=n;i++){const t=x0+(x1-x0)*i/n;g.lineTo(X(t),Y(f(t)));}
+  g.lineTo(X(x1),Y(0));g.closePath();g.globalAlpha=alpha;g.fillStyle=color;g.fill();g.globalAlpha=1;g.restore();
+}
+function vline(P,x,color,dash){const {g,X,top,bot,k}=P;g.save();if(dash)g.setLineDash([6*k,5*k]);g.strokeStyle=color;g.lineWidth=1.6*k;g.beginPath();g.moveTo(X(x),top);g.lineTo(X(x),bot);g.stroke();g.restore();}
+function dots(P,pts,color){const {g,X,Y,u}=P;g.fillStyle=color;pts.forEach(([x,y])=>{g.beginPath();g.arc(X(x),Y(y),.32*u,0,TAU);g.fill();});}
+const hz=v=>v>=1000?fm(v/1000,2)+' kHz':fm(v,0)+' Hz';
+
+
+const z0=v=>Math.abs(v)<1e-9?0:v;
+/* =================== utilidades 2D =================== */
+function fft2(re,im,N){
+  const r=new Float64Array(N),i2=new Float64Array(N);
+  for(let y=0;y<N;y++){const o=y*N;for(let x=0;x<N;x++){r[x]=re[o+x];i2[x]=im[o+x];}fft(r,i2,false);for(let x=0;x<N;x++){re[o+x]=r[x];im[o+x]=i2[x];}}
+  for(let x=0;x<N;x++){for(let y=0;y<N;y++){r[y]=re[y*N+x];i2[y]=im[y*N+x];}fft(r,i2,false);for(let y=0;y<N;y++){re[y*N+x]=r[y];im[y*N+x]=i2[y];}}
+}
+// espectro 2D de una ventana (Hann, sin media, con ceros hasta N). Devuelve magnitud centrada
+function spec2(img,W,x0,y0,w,N){
+  const re=new Float64Array(N*N),im=new Float64Array(N*N);let mu=0;
+  for(let y=0;y<w;y++)for(let x=0;x<w;x++)mu+=img[(y0+y)*W+x0+x];mu/=w*w;
+  const hw=new Float64Array(w);for(let i=0;i<w;i++)hw[i]=.5-.5*Math.cos(TAU*(i+.5)/w);
+  for(let y=0;y<w;y++)for(let x=0;x<w;x++)re[y*N+x]=(img[(y0+y)*W+x0+x]-mu)*hw[x]*hw[y];
+  fft2(re,im,N);const M=new Float64Array(N*N);
+  for(let ky=0;ky<N;ky++)for(let kx=0;kx<N;kx++){const sx=(kx+N/2)%N,sy=(ky+N/2)%N;M[sy*N+sx]=Math.hypot(re[ky*N+kx],im[ky*N+kx]);}
+  return M; // índice centrado: (kx+N/2, ky+N/2)
+}
+const at=(M,N,kx,ky)=>M[(ky+N/2)*N+kx+N/2];
+function parab(a,b,c){const la=Math.log(a+1e-12),lb=Math.log(b+1e-12),lc=Math.log(c+1e-12),d=la-2*lb+lc;return d<0?.5*(la-lc)/d:0;}
+function axisPeak(M,N,R,dir){ // dir 'x' (hilos verticales) o 'y'
+  const k1=Math.ceil(5*N/R),k2=Math.floor(40*N/R);let bk=k1,bo=0,bv=-1;
+  for(let k=k1;k<=k2;k++)for(let o=-3;o<=3;o++){const v=dir==='x'?at(M,N,k,o)+at(M,N,-k,-o):at(M,N,o,k)+at(M,N,-o,-k);if(v>bv){bv=v;bk=k;bo=o;}}
+  const g=k=>dir==='x'?at(M,N,k,bo):at(M,N,bo,k);
+  const kk=bk+parab(g(bk-1),g(bk),g(bk+1));
+  return {k:bk,o:bo,f:Math.hypot(kk,bo)*R/N};
+}
+function grayImg(c,arr,W,H,lo,hi){const g=c.getContext('2d'),im=g.createImageData(W,H);for(let i=0;i<W*H;i++){const v=Math.max(0,Math.min(255,Math.round(255*(arr[i]-lo)/(hi-lo))));im.data[4*i]=im.data[4*i+1]=im.data[4*i+2]=v;im.data[4*i+3]=255;}return im;}
+function specImg(M,N,kr){ // recorte ±kr, escala log, devuelve canvas offscreen
+  const S=2*kr+1,cv=document.createElement('canvas');cv.width=S;cv.height=S;const g=cv.getContext('2d'),im=g.createImageData(S,S);
+  let mx=0;for(let y=-kr;y<=kr;y++)for(let x=-kr;x<=kr;x++)if(x||y)mx=Math.max(mx,at(M,N,x,y));
+  const lm=Math.log10(mx+1e-12);
+  for(let y=-kr;y<=kr;y++)for(let x=-kr;x<=kr;x++){const v=Math.log10(at(M,N,x,-y)+1e-12),q=Math.max(0,Math.min(1,(v-(lm-3))/3)),o=4*((y+kr)*S+x+kr);
+    im.data[o]=Math.round(255*Math.pow(q,1.2));im.data[o+1]=Math.round(255*Math.pow(q,1.6)*.85);im.data[o+2]=Math.round(255*Math.pow(q,3)*.6);im.data[o+3]=255;}
+  g.putImageData(im,0,0);return cv;
+}
+function drawSpec(c,M,N,kr,R,marks){
+  const g=c.getContext('2d'),W=c.width,G=geom(c);g.imageSmoothingEnabled=false;g.clearRect(0,0,W,W);g.drawImage(specImg(M,N,kr),0,0,W,W);
+  const s=W/(2*kr+1),cx=W/2,cy=W/2;
+  g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=G.k;g.beginPath();g.moveTo(0,cy);g.lineTo(W,cy);g.moveTo(cx,0);g.lineTo(cx,W);g.stroke();
+  (marks||[]).forEach(([kx,ky,col])=>{g.strokeStyle=col;g.lineWidth=2.4*G.k;g.beginPath();g.arc(cx+kx*s,cy-ky*s,1.1*G.u,0,TAU);g.stroke();});
+  g.fillStyle='rgba(255,255,255,.8)';g.font=G.u+'px '+MONO;g.textAlign='right';g.fillText(fm(kr*R/N,0)+' hilos/cm',W-.5*G.u,cy-.5*G.u);
+}
+// tela simulada
+function weave(W,H,R,o){
+  const r=mulberry(o.seed||1),th=(o.th||0)*PI/180,c=Math.cos(th),s=Math.sin(th),cx=W/2,cy=H/2,D=Math.ceil(Math.hypot(W,H))+4,off=D/2;
+  const fvF=typeof o.fv==='function'?o.fv:()=>o.fv,fhF=typeof o.fh==='function'?o.fh:()=>o.fh;
+  const Pv=new Float64Array(D),Ph=new Float64Array(D);let a=0,b=0;
+  for(let i=0;i<D;i++){Pv[i]=a;Ph[i]=b;a+=fvF((i-off+cx)/R)/R;b+=fhF((i-off+cy)/R)/R;}
+  const jv=new Float64Array(D),jh=new Float64Array(D);let p=0,q=0,dp=0,dq=0;const J=o.jit==null?.04:o.jit;
+  for(let i=0;i<D;i++){dp=.97*dp+J*.15*(r()-.5);p=.995*p+dp;dq=.97*dq+J*.15*(r()-.5);q=.995*q+dq;jv[i]=p;jh[i]=q;}
+  const img=new Float32Array(W*H),ns=o.noise||0;
+  const blobs=[];for(let i=0;i<(o.stains||0);i++)blobs.push([W*r(),H*r(),(.1+.3*r())*Math.min(W,H),(r()-.5)*.5]);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const u=(x-cx)*c+(y-cy)*s,v=-(x-cx)*s+(y-cy)*c,iu=Math.max(0,Math.min(D-1,Math.round(u+off))),iv=Math.max(0,Math.min(D-1,Math.round(v+off)));
+    const A=.5+.5*Math.cos(TAU*(Pv[iu]+jv[iv])),B=.5+.5*Math.cos(TAU*(Ph[iv]+jh[iu]));
+    let val=.3+.35*(1-A)*(1-B)+.12*(2-A-B);
+    for(const [bx,by,br,ba] of blobs){const d2=((x-bx)**2+(y-by)**2)/(br*br);if(d2<4)val+=ba*Math.exp(-d2);}
+    if(ns)val+=ns*gauss(r);img[y*W+x]=val;}
+  return img;
+}
+
+/* =================== parte 1: la cita =================== */
+const PW=150,PH=100,TS=24,TX=97,TY=31;
+const PAINT=(()=>{const r=mulberry(77),R_=new Float32Array(PW*PH),G_=new Float32Array(PW*PH),B_=new Float32Array(PW*PH);
+  const bl=[];for(let i=0;i<70;i++)bl.push([PW*r(),PH*r(),3+14*r(),3+10*r(),r()*PI,[r(),r(),r()],.4+.6*r()]);
+  for(let y=0;y<PH;y++)for(let x=0;x<PW;x++){let cr=.35+.25*y/PH,cg=.3+.15*x/PW,cb=.25;
+    for(const [bx,by,sx,sy,an,col,al] of bl){const dx=x-bx,dy=y-by,u=(dx*Math.cos(an)+dy*Math.sin(an))/sx,v=(-dx*Math.sin(an)+dy*Math.cos(an))/sy,w=al*Math.exp(-(u*u+v*v));cr+=(col[0]-cr)*w;cg+=(col[1]-cg)*w;cb+=(col[2]-cb)*w;}
+    const i=y*PW+x;R_[i]=cr;G_[i]=cg;B_[i]=cb;}
+  const L=new Float32Array(PW*PH);for(let i=0;i<PW*PH;i++)L[i]=.3*R_[i]+.59*G_[i]+.11*B_[i];return {R_,G_,B_,L};})();
+let TPL1=null,MAP1=null,cur1=[10,10],best1=null,anim1=-1;
+function makeTpl(){const d=+$('n1').value,r=mulberry(9),t=new Float32Array(TS*TS);
+  for(let y=0;y<TS;y++)for(let x=0;x<TS;x++){const v=PAINT.L[(TY+y)*PW+TX+x];t[y*TS+x]=.7*v+.15+d*.12*gauss(r)+d*.06*Math.sin(x/2+y/3);}return t;}
+function ncc(px,py){let sa=0,sb=0,sab=0,saa=0,sbb=0;const n=TS*TS;
+  for(let y=0;y<TS;y++)for(let x=0;x<TS;x++){const a=PAINT.L[(py+y)*PW+px+x],b=TPL1[y*TS+x];sa+=a;sb+=b;sab+=a*b;saa+=a*a;sbb+=b*b;}
+  const cov=sab-sa*sb/n,va=saa-sa*sa/n,vb=sbb-sb*sb/n;return cov/Math.sqrt(va*vb+1e-12);}
+const MW=PW-TS+1,MH=PH-TS+1;
+function build1(){TPL1=makeTpl();MAP1=new Float32Array(MW*MH);best1={v:-2,x:0,y:0};for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const v=ncc(x,y);MAP1[y*MW+x]=v;if(v>best1.v)best1={v,x,y};}}
+function draw1(upto){
+  const n=upto==null?MW*MH:upto;
+  let c=$('c1a'),g=c.getContext('2d'),W=c.width,H=c.height;const off=document.createElement('canvas');off.width=PW;off.height=PH;const og=off.getContext('2d'),im=og.createImageData(PW,PH);
+  for(let i=0;i<PW*PH;i++){im.data[4*i]=255*PAINT.R_[i];im.data[4*i+1]=255*PAINT.G_[i];im.data[4*i+2]=255*PAINT.B_[i];im.data[4*i+3]=255;}og.putImageData(im,0,0);
+  g.imageSmoothingEnabled=true;g.drawImage(off,0,0,W,H);const sc=W/PW,G=geom(c);
+  const [cx,cy]=upto==null?cur1:[n%MW,Math.floor(n/MW)];
+  g.strokeStyle='#fff';g.lineWidth=3*G.k;g.strokeRect(cx*sc,cy*sc,TS*sc,TS*sc);g.strokeStyle='#000';g.lineWidth=1*G.k;g.strokeRect(cx*sc,cy*sc,TS*sc,TS*sc);
+  if(upto==null&&best1&&anim1<0){g.strokeStyle=css('--mu');g.lineWidth=2.5*G.k;g.setLineDash([6,4]);g.strokeRect(best1.x*sc,best1.y*sc,TS*sc,TS*sc);g.setLineDash([]);}
+  c=$('c1b');g=c.getContext('2d');W=c.width;H=c.height;g.clearRect(0,0,W,H);
+  const off2=document.createElement('canvas');off2.width=MW;off2.height=MH;const g2=off2.getContext('2d'),im2=g2.createImageData(MW,MH);
+  for(let i=0;i<MW*MH;i++){const v=i<n?MAP1[i]:-2,o=4*i;if(v<-1.5){im2.data[o]=im2.data[o+1]=im2.data[o+2]=40;}else{const q=Math.max(0,(v+.2)/1.2);const col=[Math.round(255*Math.pow(q,1.3)),Math.round(230*Math.pow(q,2.2)),Math.round(120*q*q*q+40*(1-q))];im2.data[o]=col[0];im2.data[o+1]=col[1];im2.data[o+2]=col[2];}im2.data[o+3]=255;}
+  g2.putImageData(im2,0,0);g.imageSmoothingEnabled=false;g.drawImage(off2,0,0,W,H);
+  const s2=W/MW;g.strokeStyle='#fff';g.lineWidth=2*G.k;g.beginPath();g.arc((cx+.5)*s2,(cy+.5)*s2,1.2*G.u,0,TAU);g.stroke();
+  c=$('c1c');g=c.getContext('2d');const off3=document.createElement('canvas');off3.width=TS;off3.height=TS;const g3=off3.getContext('2d'),im3=g3.createImageData(TS,TS);
+  for(let i=0;i<TS*TS;i++){const v=Math.max(0,Math.min(255,255*TPL1[i]));im3.data[4*i]=v*1.05;im3.data[4*i+1]=v*.92;im3.data[4*i+2]=v*.75;im3.data[4*i+3]=255;}g3.putImageData(im3,0,0);g.imageSmoothingEnabled=false;g.drawImage(off3,0,0,c.width,c.height);
+  const vcur=MAP1[cy*MW+cx];$('r1a').textContent=MINUS(fm(vcur,2));
+  if(upto==null||n>=MW*MH){$('r1b').textContent=fm(best1.v,2);$('r1c').textContent=(best1.x===TX&&best1.y===TY)?'en el sitio de la cita ✓':'en otro sitio ✗';}
+  else{let bv=-2;for(let i=0;i<n;i++)bv=Math.max(bv,MAP1[i]);$('r1b').textContent=fm(bv,2);$('r1c').textContent='buscando…';}
+}
+function up1(){$('on1').textContent=fm(+$('n1').value,2);build1();draw1();}
+$('n1').addEventListener('input',up1);
+$('c1a').addEventListener('click',e=>{const r=$('c1a').getBoundingClientRect(),x=Math.round((e.clientX-r.left)/r.width*PW-TS/2),y=Math.round((e.clientY-r.top)/r.height*PH-TS/2);cur1=[Math.max(0,Math.min(MW-1,x)),Math.max(0,Math.min(MH-1,y))];anim1=-1;draw1();});
+$('go1').addEventListener('click',()=>{anim1=0;const st=()=>{if(anim1<0)return;anim1+=Math.ceil(MW*MH/150);if(anim1>=MW*MH){anim1=-1;cur1=[best1.x,best1.y];draw1();return;}draw1(anim1);requestAnimationFrame(st);};requestAnimationFrame(st);});
+
+/* =================== parte 2: una fila =================== */
+function row(d,R,len,seed){const r=mulberry(seed||4),n=Math.round(len*R),x=new Float64Array(n);let ph=0,dp=0;for(let i=0;i<n;i++){dp=.98*dp+.002*(r()-.5);ph+=d/R+dp*0;const A=.5+.5*Math.cos(TAU*ph);x[i]=.3+.4*(1-A)+.03*gauss(r);}return x;}
+function rowTrue(d){return t=>{const A=.5+.5*Math.cos(TAU*d*t);return .3+.4*(1-A);};}
+function dft1(x,N){const re=new Float64Array(N),im=new Float64Array(N);let mu=0;for(const v of x)mu+=v;mu/=x.length;for(let i=0;i<x.length;i++)re[i]=(x[i]-mu)*(.5-.5*Math.cos(TAU*(i+.5)/x.length));fft(re,im,false);const M=new Float64Array(N/2+1);for(let k=0;k<=N/2;k++)M[k]=Math.hypot(re[k],im[k]);return M;}
+function up2(){
+  const d=+$('d2').value,R=+$('R2').value,N=512;$('od2').textContent=fm(d,1)+' hilos/cm';$('oR2').textContent=R+' px/cm';
+  const x=row(d,R,2),M=dft1(x,N);let bk=2,bv=0;for(let k=2;k<=N/2;k++)if(M[k]>bv){bv=M[k];bk=k;}
+  const kk=bk+(bk>0&&bk<N/2?parab(M[bk-1],M[bk],M[bk+1]):0);
+  $('r2a').textContent=fm(10/d,2)+' mm';$('r2b').textContent=fm(kk*R/N,2)+' hilos/cm';$('r2c').textContent=fm(R/2,0)+' hilos/cm';
+  let P=plotFrame($('c2a'),0,2,0,.85,tk(rng(0,2,.5),' cm',1),[[0,'0'],[.5,'0,5']]);
+  curve(P,rowTrue(d),0,2,3000,css('--ghost'),1.4);
+  dots(P,Array.from(x,(v,i)=>[i/R,v]),css('--an'));if(R<=80)curve(P,t=>x[Math.min(x.length-1,Math.floor(t*R))],0,2,1500,css('--an'),1);
+  const fmax=R/2,mx=Math.max(...M);
+  P=plotFrame($('c2b'),0,fmax,0,1.15,tk(rng(0,fmax,fmax>60?20:10),'',0),[[0,'0'],[1,'máx']]);
+  curve(P,f=>M[Math.round(f*N/R)]/mx,0,fmax,1500,css('--mu'),2);
+  vline(P,kk*R/N,css('--soft'),true);if(d<=fmax)label(P,'densidad real '+fm(d,1),P.X(Math.min(d,fmax*.8)),P.top+1.1*P.u,css('--soft'),'center');
+}
+['d2','R2'].forEach(i=>$(i).addEventListener('input',up2));
+
+/* =================== parte 3: hilo roto =================== */
+let broken3=true;seg('sg3',v=>{broken3=v==='1';up3();});
+const P3=20,M3=30,BR=17;
+function up3(){
+  const w=+$('w3').value;$('ow3').textContent=w+' hilos';
+  const n=P3*M3,r=mulberry(12),ideal=new Float64Array(n),s=new Float64Array(n);
+  for(let i=0;i<n;i++){ideal[i]=.5-.5*Math.cos(TAU*i/P3);s[i]=ideal[i]+.06*gauss(r);}
+  if(broken3)for(let i=BR*P3-P3/2;i<BR*P3+P3/2;i++)s[i]=.92+.06*gauss(r);
+  const rho=(a,b,i0,i1)=>{let sa=0,sb=0,sab=0,saa=0,sbb=0,m=i1-i0;for(let i=i0;i<i1;i++){sa+=a[i];sb+=b[i];sab+=a[i]*b[i];saa+=a[i]*a[i];sbb+=b[i]*b[i];}return (sab-sa*sb/m)/Math.sqrt((saa-sa*sa/m)*(sbb-sb*sb/m));};
+  const g=rho(s,ideal,0,n),L=w*P3,loc=[];let mn=2,mi=0;
+  for(let c=L/2;c<=n-L/2;c+=2){const v=rho(s,ideal,c-L/2,c+L/2);loc.push([c/P3,v]);if(v<mn){mn=v;mi=c/P3;}}
+  $('r3a').textContent=fm(g,2);$('r3b').textContent=fm(mn,2);$('r3c').textContent='hilo '+fm(mi,1);
+  let P=plotFrame($('c3a'),0,M3,-.1,1.1,tk(rng(0,M3,5),'',0),[[0,'0'],[1,'1']]);
+  curve(P,t=>ideal[Math.min(n-1,Math.round(t*P3))],0,M3,1500,css('--ghost'),3);curve(P,t=>s[Math.min(n-1,Math.round(t*P3))],0,M3,1500,css('--an'),1.6);
+  P=plotFrame($('c3b'),0,M3,0,1.05,tk(rng(0,M3,5),'',0),[[0,'0'],[.5,'0,5'],[1,'1']]);
+  curve(P,t=>{let b=loc[0];for(const q of loc)if(Math.abs(q[0]-t)<Math.abs(b[0]-t))b=q;return Math.abs(b[0]-t)<.2?b[1]:NaN;},0,M3,600,css('--di'),2.4);
+  const {g:gg,Y,k}=P;gg.save();gg.setLineDash([6*k,5*k]);gg.strokeStyle=css('--soft');gg.lineWidth=1.3*k;gg.beginPath();gg.moveTo(P.pl,Y(g));gg.lineTo(P.W-P.pr,Y(g));gg.stroke();gg.restore();
+  label(P,'ρ global',P.pl+.5*P.u,Y(g)-.4*P.u,css('--soft'));
+}
+$('w3').addEventListener('input',up3);
+
+/* =================== parte 4: espectro 2D =================== */
+function up4(){
+  const fv=+$('fv4').value,fh=+$('fh4').value,th=+$('th4').value;$('ofv4').textContent=fm(fv,1)+' hilos/cm';$('ofh4').textContent=fm(fh,1)+' hilos/cm';$('oth4').textContent=th+'°';
+  const N=256,R=200,img=weave(N,N,R,{fv,fh,th,noise:.04,seed:3,jit:.02});
+  $('c4a').getContext('2d').putImageData(grayImg($('c4a'),img,N,N,.1,1.2),0,0);
+  const M=spec2(img,N,0,0,N,N),kr=64;
+  let bv=-1,bx=0,by=0;for(let y=-kr;y<=kr;y++)for(let x=1;x<=kr;x++){const f=Math.hypot(x,y)*R/N,an=Math.atan2(y,x)*180/PI;if(f<5||f>40||Math.abs(an)>35)continue;const v=at(M,N,x,y);if(v>bv){bv=v;bx=x;by=y;}}
+  $('r4a').textContent=fm(Math.hypot(bx,by)*R/N,1)+' hilos/cm';$('r4b').textContent=MINUS(fm(z0(Math.round(Math.atan2(by,bx)*180/PI)),0))+'°';
+  drawSpec($('c4b'),M,N,kr,R,[[bx,-by,css('--cu')],[-bx,by,css('--cu')]]);
+}
+['fv4','fh4','th4'].forEach(i=>$(i).addEventListener('input',up4));
+
+/* =================== parte 5 y 6: el lienzo grande =================== */
+const BW=1200,BH=800,BR_=200;let BIG=null,BIGC=null;
+const fvBig=xcm=>13+1.6*Math.pow((xcm-3)/3,2),fhBig=ycm=>9.4+.3*Math.sin(ycm*1.3);
+function ensureBig(){if(BIG)return;BIG=weave(BW,BH,BR_,{fv:fvBig,fh:fhBig,noise:.1,seed:21,stains:6});
+  BIGC=document.createElement('canvas');BIGC.width=BW;BIGC.height=BH;BIGC.getContext('2d').putImageData(grayImg(BIGC,BIG,BW,BH,0,1.25),0,0);}
+let win5=200,pos5=[600,400];seg('sg5',v=>{win5=+v;up5();});
+function up5(){
+  ensureBig();const w=win5,x0=Math.max(0,Math.min(BW-w,Math.round(pos5[0]-w/2))),y0=Math.max(0,Math.min(BH-w,Math.round(pos5[1]-w/2)));
+  const c=$('c5a'),g=c.getContext('2d'),G=geom(c);g.drawImage(BIGC,0,0);g.strokeStyle=css('--mu');g.lineWidth=4*G.k;g.strokeRect(x0,y0,w,w);
+  const cb=$('c5b');cb.width=w;cb.height=w;cb.getContext('2d').drawImage(BIGC,x0,y0,w,w,0,0,w,w);
+  const N=512,M=spec2(BIG,BW,x0,y0,w,N),pv=axisPeak(M,N,BR_,'x'),ph=axisPeak(M,N,BR_,'y');
+  $('r5a').textContent=fm(pv.f,2)+' hilos/cm';$('r5b').textContent=fm(ph.f,2)+' hilos/cm';$('r5c').textContent=fm(BR_/N,3)+' hilos/cm';
+  $('r5d').textContent='x = '+fm((x0+w/2)/BR_,1)+' cm, y = '+fm((y0+w/2)/BR_,1)+' cm';
+  drawSpec($('c5c'),M,N,102,BR_,[[pv.k,-pv.o,css('--cu')],[-pv.k,pv.o,css('--cu')],[ph.o,-ph.k,css('--mu')],[-ph.o,ph.k,css('--mu')]]);
+}
+$('c5a').addEventListener('click',e=>{const r=$('c5a').getBoundingClientRect();pos5=[(e.clientX-r.left)/r.width*BW,(e.clientY-r.top)/r.height*BH];up5();});
+let MAP6=null,busy6=false;
+function cmap(q){const st=[[0,[20,30,90]],[.33,[30,140,160]],[.66,[240,200,70]],[1,[255,110,60]]];q=Math.max(0,Math.min(1,q));for(let i=1;i<st.length;i++)if(q<=st[i][0]){const [a,ca]=st[i-1],[b,cb]=st[i],r=(q-a)/(b-a);return 'rgb('+ca.map((v,j)=>Math.round(v+(cb[j]-v)*r))+')';}return 'rgb(255,110,60)';}
+$('go6').addEventListener('click',()=>{if(busy6)return;ensureBig();busy6=true;const res=[];const xs=rng(.5,5.5,.5),ys=rng(.5,3.5,.5),jobs=[];ys.forEach(y=>xs.forEach(x=>jobs.push([x,y])));let i=0;
+  const st=()=>{for(let q=0;q<4&&i<jobs.length;q++,i++){const [x,y]=jobs[i],w=200,x0=Math.round(x*BR_-w/2),y0=Math.round(y*BR_-w/2),M=spec2(BIG,BW,x0,y0,w,256);res.push([x,y,axisPeak(M,256,BR_,'x').f]);}
+    $('go6').textContent='Calculando… '+i+'/'+jobs.length;if(i<jobs.length){requestAnimationFrame(st);return;}
+    busy6=false;MAP6=res;$('go6').textContent='▶ Volver a calcular';draw6();};requestAnimationFrame(st);});
+function draw6(){
+  const c=$('c6a'),g=c.getContext('2d'),W=c.width,H=c.height,G=geom(c);g.clearRect(0,0,W,H);
+  if(!MAP6){g.fillStyle=css('--muted');g.font=1.3*G.u+'px '+MONO;g.textAlign='center';g.fillText('Pulsa "Calcular el mapa"',W/2,H/2);const h=$('c6b').getContext('2d');h.clearRect(0,0,$('c6b').width,$('c6b').height);return;}
+  const vs=MAP6.map(m=>m[2]),mn=Math.min(...vs),mx=Math.max(...vs),cw=W/11.5,chh=(H-3*G.u)/7.5;
+  MAP6.forEach(([x,y,v])=>{g.fillStyle=cmap((v-mn)/(mx-mn||1));const px=(x-.5)/.5*cw+.25*cw,py=(y-.5)/.5*chh+.25*chh;g.fillRect(px,py,cw-2,chh-2);g.fillStyle='#0b0f16';g.font=(.9*G.u)+'px '+MONO;g.textAlign='center';g.textBaseline='middle';g.fillText(fm(v,1),px+cw/2,py+chh/2);});
+  g.textBaseline='alphabetic';for(let i=0;i<=30;i++){g.fillStyle=cmap(i/30);g.fillRect(W*.15+i*W*.7/31,H-1.6*G.u,W*.7/31+1,.9*G.u);}
+  g.fillStyle=css('--soft');g.font=G.u+'px '+MONO;g.textAlign='left';g.fillText(fm(mn,1),W*.15,H-1.9*G.u);g.textAlign='right';g.fillText(fm(mx,1)+' hilos/cm',W*.85,H-1.9*G.u);
+  const bins={};vs.forEach(v=>{const b=Math.round(v*4)/4;bins[b]=(bins[b]||0)+1;});const ks=Object.keys(bins).map(Number);
+  const P=plotFrame($('c6b'),Math.floor(mn)-.5,Math.ceil(mx)+.5,0,Math.max(...Object.values(bins))*1.2,tk(rng(Math.floor(mn),Math.ceil(mx),1),'',0),[[0,'0']]);
+  bars(P,ks.map(b=>[b,bins[b],css('--mu')]),(P.X(.25)-P.X(0))*.85);
+  const near=(x,y)=>MAP6.reduce((a,m)=>Math.hypot(m[0]-x,m[1]-y)<Math.hypot(a[0]-x,a[1]-y)?m:a)[2];
+  $('r6a').textContent=fm(near(3,2),2)+' hilos/cm';$('r6b').textContent=fm(near(.5,2),2)+' hilos/cm';$('r6c').textContent=fm(vs.reduce((a,b)=>a+b,0)/vs.length,2)+' hilos/cm';
+}
+
+/* =================== parte 7: promediar =================== */
+const SP7=(()=>{const r=mulberry(31),N=512,R=200,n=200,acc=[];
+  for(let w=0;w<169;w++){const fb=w===0?5.05:2+6*r(),ps=TAU*r(),x=new Float64Array(n);for(let i=0;i<n;i++){const t=i/R;x[i]=.4*Math.cos(TAU*10*t)+.55*Math.cos(TAU*fb*t+ps)+.6*gauss(r);}
+    const M=dft1(x,N);acc.push(M.map(v=>v*v));}return acc;})();
+function up7(){
+  const K=+$('K7').value,N=512,R=200;$('oK7').textContent=String(K);
+  const S=new Float64Array(N/2+1);for(let w=0;w<K;w++)for(let k=0;k<=N/2;k++)S[k]+=SP7[w][k]/K;
+  const k1=Math.ceil(2*N/R),k2=Math.floor(30*N/R);let bk=k1;for(let k=k1;k<=k2;k++)if(S[k]>S[bk])bk=k;
+  const f=(bk+parab(S[bk-1],S[bk],S[bk+1]))*R/N;$('r7a').textContent=fm(f,2)+' hilos/cm';$('r7b').textContent=Math.abs(f-10)<.6?'Sí ✓ (los hilos están a 10 hilos/cm)':'No: es una mancha o una pincelada';
+  let mx=0;for(let k=k1;k<=k2;k++)mx=Math.max(mx,S[k]);
+  const P=plotFrame($('c7'),0,30,0,1.15,tk(rng(0,30,5),'',0),[[0,'0'],[1,'máx']]);
+  curve(P,q=>S[Math.round(q*N/R)]/mx,0,30,800,css('--mu'),2.2);vline(P,10,css('--ok'),true);label(P,'hilos',P.X(10)+.4*P.u,P.top+1.1*P.u,css('--ok'));
+}
+$('K7').addEventListener('input',up7);
+
+/* =================== parte 8: reto =================== */
+const L8=[['A',18.00,18.28],['B',17.40,18.90],['C',18.03,18.25],['D',13.0,9.5],['E',18.6,17.7],['F',15.8,18.3]];
+const IMG8={};
+function card8(){$('cards8').innerHTML=L8.map(([n])=>'<div class="card"><h3>Lienzo '+n+'</h3><canvas id="c8_'+n+'" class="px" width="256" height="256" role="img" aria-label="Radiografía del lienzo '+n+'"></canvas>'+
+  '<div class="row2" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button type="button" class="btn" id="m8_'+n+'">Medir densidades</button><label style="font-size:14px;color:var(--soft);display:flex;gap:6px;align-items:center"><input type="checkbox" id="k8_'+n+'"> misma tela</label></div>'+
+  '<div class="readout" style="grid-template-columns:1fr 1fr"><div><span>Verticales</span><b id="v8_'+n+'">—</b></div><div><span>Horizontales</span><b id="h8_'+n+'">—</b></div></div></div>').join('');
+  L8.forEach(([n,fv,fh],i)=>{const img=weave(512,512,200,{fv,fh,noise:.08,seed:100+i,jit:.03,stains:2});IMG8[n]=img;const cr=new Float32Array(256*256);for(let y=0;y<256;y++)for(let x=0;x<256;x++)cr[y*256+x]=img[y*512+x];$('c8_'+n).getContext('2d').putImageData(grayImg($('c8_'+n),cr,256,256,0,1.25),0,0);
+    $('m8_'+n).addEventListener('click',()=>{const M=spec2(IMG8[n],512,0,0,512,512);$('v8_'+n).textContent=fm(axisPeak(M,512,200,'x').f,2);$('h8_'+n).textContent=fm(axisPeak(M,512,200,'y').f,2);});});}
+$('chk8').addEventListener('click',()=>{const sel=L8.filter(([n])=>$('k8_'+n).checked).map(a=>a[0]).join('');const fb=$('fb8');fb.hidden=false;
+  if(sel.length!==2){fb.className='fb no';fb.textContent='Marca exactamente dos lienzos.';return;}
+  const ok=sel==='AC';fb.className='fb '+(ok?'ok':'no');fb.textContent=ok?'¡Correcto! A y C tienen la misma huella (unos 18,0 y 18,3 hilos/cm), como las dos copias de Rubens.':'No: compara las dos densidades a la vez. Las dos tienen que coincidir con menos de unas décimas de diferencia.';});
+
+/* =================== parte 9 =================== */
+$('chk9').addEventListener('click',()=>{const a=parseFloat(String($('q9a').value).replace(',','.')),b=parseFloat(String($('q9b').value).replace(',','.')),c=parseFloat(String($('q9c').value).replace(',','.'));
+  const oa=Math.abs(a-18.01)<.06,ob=Math.abs(b-3.73)<.25,oc=c>=80&&c<=81;const n=[oa,ob,oc].filter(Boolean).length;
+  $('fb9').hidden=false;$('fb9').className='fb '+(n===3?'ok':'no');$('fb9').textContent=n===3?'¡Las tres bien!':'Llevas '+n+' de 3.';
+  $('ex9').hidden=false;$('ex9').textContent='f = 200·√(46² + 3²)/512 = 200·46,10/512 ≈ 18,01 hilos/cm. Ángulo = arctan(3/46) ≈ 3,7°. Para contar hasta 40 hilos/cm hace falta R > 2·40 = 80 px/cm (estrictamente mayor: un hilo regular da una delta, como un tono en el tema de muestreo).';});
+
+/* =================== juego =================== */
+const QS=[
+ {q:'¿Qué mide el programa Aracne en una radiografía?',o:['El color de la pintura','La densidad de hilos (hilos por centímetro)','La edad del lienzo directamente','El grosor de la capa de pintura'],ok:1,ex:'Mide cuántos hilos hay por centímetro en cada dirección: la huella de la tela.'},
+ {q:'¿Por qué se ven los hilos en una radiografía?',o:['Porque los hilos tienen plomo','Porque la preparación con plomo rellena los huecos entre los hilos','Porque la pintura es transparente a los rayos X','No se ven: se adivinan'],ok:1,ex:'El plomo absorbe los rayos X. Donde hay hueco entre hilos hay más preparación, y la trama aparece como un patrón.'},
+ {q:'Con R = 200 px/cm y N = 512, el pico está en k = 58. ¿Qué densidad es?',o:['58 hilos/cm','22,66 hilos/cm','11,6 hilos/cm','2,9 hilos/cm'],ok:1,ex:'f = k·R/N = 58·200/512 ≈ 22,66 hilos/cm.'},
+ {q:'Con R = 200 px/cm, ¿cuál es la densidad máxima que se puede medir sin aliasing?',o:['200 hilos/cm','400 hilos/cm','100 hilos/cm','50 hilos/cm'],ok:2,ex:'Nyquist: hace falta R > 2·densidad, así que se llega hasta R/2 = 100 hilos/cm.'},
+ {q:'Giras la radiografía 10°. ¿Qué le pasa a su espectro 2D?',o:['No cambia','Gira 10°','Se encoge','Gira 90°'],ok:1,ex:'Girar en el espacio gira el espectro el mismo ángulo; la distancia al centro (la densidad) no cambia.'},
+ {q:'¿Para qué sirve completar la ventana con ceros antes de la DFT?',o:['Para tener más puntos de la misma curva y localizar mejor el pico','Para mejorar la resolución real','Para quitar el ruido','Para evitar el aliasing'],ok:0,ex:'Los ceros no añaden información: dan más muestras de la misma DTFT, y así el máximo se localiza con más precisión.'},
+ {q:'En un lienzo muy ruidoso, ¿qué ayuda a encontrar la densidad correcta?',o:['Usar una sola ventana más pequeña','Promediar |X|² de muchas ventanas (densidad espectral)','Subir el brillo','Girar la imagen'],ok:1,ex:'Promediar mantiene el pico de los hilos, que es igual en todas las ventanas, y diluye los picos falsos.'},
+ {q:'Para encontrar una cita de un cuadro dentro de otro, ¿qué se busca?',o:['El mínimo de la DFT','El máximo del coeficiente de correlación 2D','La media de la imagen','El pico en f = 0'],ok:1,ex:'Se desliza el fragmento y se mide el parecido en cada posición: el máximo de ρ marca dónde está.'}
+];
+let gi=0,gScore=0,gDone=false;
+function gShow(){
+  const it=QS[gi];gDone=false;
+  $('gprog').textContent='Pregunta '+(gi+1)+' de '+QS.length;$('gscore').textContent='Aciertos: '+gScore;$('gbar').style.width=(gi/QS.length*100)+'%';
+  $('gq').innerHTML='<p></p>';$('gq').firstChild.textContent=it.q;
+  const box=$('gans');box.innerHTML='';
+  it.o.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.addEventListener('click',()=>gAns(i));box.appendChild(b);});
+  $('gfb').hidden=true;$('gex').hidden=true;$('gnext').hidden=true;
+}
+function gAns(i){
+  if(gDone)return;gDone=true;const it=QS[gi],ok=i===it.ok;if(ok)gScore++;
+  [...$('gans').children].forEach((b,j)=>{b.disabled=true;if(j===it.ok)b.classList.add('right');else if(j===i)b.classList.add('wrong');});
+  $('gfb').hidden=false;$('gfb').className='fb '+(ok?'ok':'no');$('gfb').textContent=ok?'Correcto.':'No exactamente.';
+  $('gex').hidden=false;$('gex').textContent=it.ex;$('gscore').textContent='Aciertos: '+gScore;
+  $('gnext').hidden=false;$('gnext').textContent=gi===QS.length-1?'Ver resultado':'Siguiente';
+}
+$('gnext').addEventListener('click',()=>{
+  if(gi>=QS.length){gi=0;gScore=0;gShow();return;}
+  gi++;if(gi<QS.length){gShow();return;}
+  $('gbar').style.width='100%';$('gans').innerHTML='';$('gfb').hidden=true;$('gex').hidden=true;
+  const n=gScore,tot=QS.length;
+  $('gq').innerHTML='<p></p>';$('gq').firstChild.textContent='Has acertado '+n+' de '+tot+'. '+(n===tot?'El La dice: ¡Aracne estaría orgullosa!':n>=6?'El La dice: casi perfecto; repasa las explicaciones de las que has fallado.':'El La dice: vuelve a las partes 4 y 5 y prueba otra vez.');
+  $('gnext').textContent='Volver a empezar';gi=QS.length;$('gnext').hidden=false;
+});
+
+/* =================== arranque =================== */
+function redrawAll(){draw1();up2();up3();up4();up5();draw6();up7();}
+build1();gShow();card8();redrawAll();
+new MutationObserver(redrawAll).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redrawAll);}catch(e){}
+window.addEventListener('resize',()=>{clearTimeout(window.__rz);window.__rz=setTimeout(redrawAll,150);});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(redrawAll);
+})();
+
+</script>
+</body></html>

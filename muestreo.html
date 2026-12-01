@@ -162,6 +162,18 @@ canvas.px{image-rendering:pixelated; aspect-ratio:1; max-width:100%}
 .imgs{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px}
 .imgs figure{margin:0; display:flex; flex-direction:column; gap:6px; min-width:0} .imgs figcaption{font-size:13px; color:var(--soft)}
 @media (max-width:860px){.imgs{grid-template-columns:1fr}}
+
+/* ---- navegación común entre laboratorios ---- */
+.labnav{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; padding:10px 0 4px; font:500 14px var(--sans); border-bottom:1px solid var(--line); margin-bottom:6px}
+.labnav a{color:var(--ink); text-decoration:none; padding:5px 10px; border:1px solid var(--line); border-radius:999px; background:var(--panel); white-space:nowrap}
+.labnav a:hover{border-color:var(--muted)}
+.labnav .where{font-family:var(--mono); font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+.labnav .pn2{display:flex; gap:8px}
+.nextlab{display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px 20px}
+.nextlab a{color:var(--ink); text-decoration:none; font:600 15px var(--sans)}
+.nextlab a.go{background:var(--an); color:#fff; padding:10px 16px; border-radius:8px}
+.nextlab a.go b{color:#fff}
+.nextlab span{color:var(--muted); font-size:14px}
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <symbol id="la" viewBox="0 0 48 48">
@@ -174,8 +186,9 @@ canvas.px{image-rendering:pixelated; aspect-ratio:1; max-width:100%}
 </svg>
 
 <div class="wrap">
+  <nav class="labnav" aria-label="Laboratorios de la asignatura"><a href="index.html">← Todos los laboratorios</a><span class="where">Tema 5 · laboratorio 5 de 8</span><span class="pn2"><a href="correlacion.html" aria-label="Anterior: Correlación y densidad espectral">‹ Anterior</a><a href="dtft_dft.html" aria-label="Siguiente: DTFT y DFT">Siguiente ›</a></span></nav>
   <header>
-    <span class="eyebrow">Señales y Sistemas · Laboratorio virtual</span>
+    <span class="eyebrow">Señales y Sistemas · Tema 5 · Laboratorio virtual</span>
     <h1>Muestreo y Nyquist</h1>
     <p>Por qué tu música digital no pierde nada si se muestrea bien, y por qué una rueda, un sonido o una imagen se ven y se oyen al revés cuando se muestrean mal. Todo se entiende mirando el espectro: mueve los controles, escucha el resultado y contesta a las preguntas antes de comprobar.</p>
     <nav class="toc" aria-label="Partes del laboratorio">
@@ -309,7 +322,7 @@ canvas.px{image-rendering:pixelated; aspect-ratio:1; max-width:100%}
   <!-- ===== 4 ===== -->
   <section class="lab" id="s4" aria-labelledby="h4b">
     <div><span class="parte">Parte 4</span><h2 id="h4b">Aliasing con un tono: el espectro se pliega</h2>
-      <p class="lead">Muestreas un tono cos(2πf₀t) con una fₛ fija. Su espectro son dos deltas en ±f₀, y las copias añaden más en ±f₀ + k·fₛ. La que cae dentro de la banda útil (−fₛ/2, fₛ/2) es la <b>frecuencia aparente</b> f<sub>ap</sub>: <b>el tono que el sistema cree ver</b>. Arrastra f₀ o pulsa «Barrer» y mira cómo se pliega.</p></div>
+      <p class="lead">Muestreas un tono cos(2πf₀t) con una fₛ fija. Su espectro son dos deltas en ±f₀, y las copias añaden más en ±f₀ + k·fₛ. La que cae dentro de la banda útil (−fₛ/2, fₛ/2) es la <b>frecuencia aparente</b> f<sub>ap</sub>: <b>el tono que el sistema cree ver</b>. Arrastra f₀ o pulsa "Barrer" y mira cómo se pliega.</p></div>
     <div class="ctrlbar">
       <div class="field"><label for="fs4">Frecuencia de muestreo fₛ <output id="ofs4">8 kHz</output></label>
         <input id="fs4" type="range" min="4" max="16" step="1" value="8"></div>
@@ -546,6 +559,8 @@ canvas.px{image-rendering:pixelated; aspect-ratio:1; max-width:100%}
       <div class="la"><svg class="la-av" aria-hidden="true"><use href="#la"/></svg><p><b>El La dice:</b> hasta el próximo tema.</p></div>
     </div>
   </section>
+
+    <div class="nextlab"><span>¿Terminado? Sigue con el siguiente:</span><a class="go" href="dtft_dft.html">Tema 5 · <b>DTFT y DFT</b> →</a><a href="index.html">Volver a todos los laboratorios</a></div>
 
   <footer>© 2026 Irene Fondón García · CC BY-NC-SA 4.0 · Producción asistida por IA (Claude, Anthropic). Todas las señales se generan en el navegador. Notación: s(t) = Σ δ(t − n·Tₛ); xₛ(t) = x(t)·s(t); Xₛ(f) = fₛ · Σ X(f − k·fₛ); fₛ = 1/Tₛ; Nyquist: fₛ &gt; 2B.</footer>
 </div>

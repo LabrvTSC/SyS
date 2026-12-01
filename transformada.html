@@ -153,6 +153,18 @@ footer{font-size:13px; color:var(--muted)}
 .legend .btn+.stopbtn{margin-left:0}
 .pn canvas,.lab>canvas{touch-action:manipulation}
 .tbl{max-width:100%}
+
+/* ---- navegación común entre laboratorios ---- */
+.labnav{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; padding:10px 0 4px; font:500 14px var(--sans); border-bottom:1px solid var(--line); margin-bottom:6px}
+.labnav a{color:var(--ink); text-decoration:none; padding:5px 10px; border:1px solid var(--line); border-radius:999px; background:var(--panel); white-space:nowrap}
+.labnav a:hover{border-color:var(--muted)}
+.labnav .where{font-family:var(--mono); font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+.labnav .pn2{display:flex; gap:8px}
+.nextlab{display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px 20px}
+.nextlab a{color:var(--ink); text-decoration:none; font:600 15px var(--sans)}
+.nextlab a.go{background:var(--an); color:#fff; padding:10px 16px; border-radius:8px}
+.nextlab a.go b{color:#fff}
+.nextlab span{color:var(--muted); font-size:14px}
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <symbol id="la" viewBox="0 0 48 48">
@@ -165,8 +177,9 @@ footer{font-size:13px; color:var(--muted)}
 </svg>
 
 <div class="wrap">
+  <nav class="labnav" aria-label="Laboratorios de la asignatura"><a href="index.html">← Todos los laboratorios</a><span class="where">Tema 4 · laboratorio 3 de 8</span><span class="pn2"><a href="fourier.html" aria-label="Anterior: De armónicos a señales">‹ Anterior</a><a href="correlacion.html" aria-label="Siguiente: Correlación y densidad espectral">Siguiente ›</a></span></nav>
   <header>
-    <span class="eyebrow">Señales y Sistemas · Laboratorio virtual</span>
+    <span class="eyebrow">Señales y Sistemas · Tema 4 · Laboratorio virtual</span>
     <h1>Transformada de Fourier</h1>
     <p>Qué espectro tiene una señal que no se repite, qué propiedades cumple y para qué sirve: filtrar música, limpiar un EEG y sintonizar una radio. Todo es interactivo: mueve los controles, escucha el resultado y contesta a las preguntas antes de comprobar.</p>
     <nav class="toc" aria-label="Partes del laboratorio">
@@ -291,7 +304,7 @@ footer{font-size:13px; color:var(--muted)}
       </div>
       <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
       <p class="fb" hidden></p>
-      <p class="expl" hidden>La señal es más rápida, así que su espectro llega más lejos (ancho 4 veces mayor), y tiene menos área (X(0) = 1/a baja a la cuarta parte). Mira el cuadro «X(0)» y cómo se estira la curva.</p>
+      <p class="expl" hidden>La señal es más rápida, así que su espectro llega más lejos (ancho 4 veces mayor), y tiene menos área (X(0) = 1/a baja a la cuarta parte). Mira el cuadro "X(0)" y cómo se estira la curva.</p>
     </div>
   </section>
 
@@ -329,7 +342,7 @@ footer{font-size:13px; color:var(--muted)}
       </div>
       <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
       <p class="fb" hidden></p>
-      <p class="expl" hidden>Es el par «Sa ↔ rect» leído al revés. Por eso un filtro ideal no se puede construir: su respuesta al impulso Sa es no nula para t &lt; 0 y se extiende hasta el infinito.</p>
+      <p class="expl" hidden>Es el par "Sa ↔ rect" leído al revés. Por eso un filtro ideal no se puede construir: su respuesta al impulso Sa es no nula para t &lt; 0 y se extiende hasta el infinito.</p>
     </div>
     <div class="la"><svg class="la-av" aria-hidden="true"><use href="#la"/></svg><p><b>El La dice:</b> aprende pocos pares y la dualidad te regala el doble.</p></div>
   </section>
@@ -371,7 +384,7 @@ footer{font-size:13px; color:var(--muted)}
       </div>
       <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
       <p class="fb" hidden></p>
-      <p class="expl" hidden>x(at) ↔ (1/|a|)·X(f/a). Con a = 2 el espectro se estira al doble: cada frecuencia f pasa a 2f, una octava arriba. Elige «Escalado», pon a = 2 y pulsa «Escuchar».</p>
+      <p class="expl" hidden>x(at) ↔ (1/|a|)·X(f/a). Con a = 2 el espectro se estira al doble: cada frecuencia f pasa a 2f, una octava arriba. Elige "Escalado", pon a = 2 y pulsa "Escuchar".</p>
     </div>
     <div class="la"><svg class="la-av" aria-hidden="true"><use href="#la"/></svg><p><b>El La dice:</b> retrasar una señal no cambia qué frecuencias tiene, solo cuándo llegan.</p></div>
   </section>
@@ -405,7 +418,7 @@ footer{font-size:13px; color:var(--muted)}
       </div>
       <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
       <p class="fb" hidden></p>
-      <p class="expl" hidden>El ruido blanco tiene un espectro plano, y al multiplicarlo por H(f) solo queda la parte de H(f) = 1. Con «Solo graves» oyes lo que queda por debajo de 500 Hz.</p>
+      <p class="expl" hidden>El ruido blanco tiene un espectro plano, y al multiplicarlo por H(f) solo queda la parte de H(f) = 1. Con "Solo graves" oyes lo que queda por debajo de 500 Hz.</p>
     </div>
     <div class="la"><svg class="la-av" aria-hidden="true"><use href="#la"/></svg><p><b>El La dice:</b> el teléfono clásico solo transmite hasta unos 3,4 kHz. Por eso la voz suena "de lata".</p></div>
   </section>
@@ -507,7 +520,7 @@ footer{font-size:13px; color:var(--muted)}
     <div><span class="parte">Parte 10</span><h2 id="h10b">Un adelanto</h2>
       <p class="lead">Un último experimento, sin preguntas. Todo lo que has visto sirve para el siguiente tema.</p></div>
     <div class="teaser">
-      <span class="tg">Continuará…</span>
+      <span class="tg">Continuará en el tema 5…</span>
       <h3>¿Qué pasa con el espectro si tomas solo muestras?</h3>
       <div class="ctrlbar">
         <div class="field"><label for="fs10">Frecuencia de muestreo fₛ <output id="ofs10">8 kHz</output></label>
@@ -520,10 +533,12 @@ footer{font-size:13px; color:var(--muted)}
       </div>
       <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>Espectro de la señal muestreada</span><span class="chip">f en kHz</span></div>
         <canvas id="c10" width="1000" height="280" role="img" aria-label="Copias del espectro separadas fₛ"></canvas></div>
-      <p class="note">Muestrear en el tiempo (multiplicar por un tren de impulsos de periodo Tₛ = 1/fₛ) repite el espectro de la señal cada fₛ. Si las copias se tocan, se solapan y aparece el <b>aliasing</b>. Esa es la explicación completa del laboratorio «De continuo a discreto».</p>
+      <p class="note">Muestrear en el tiempo (multiplicar por un tren de impulsos de periodo Tₛ = 1/fₛ) repite el espectro de la señal cada fₛ. Si las copias se tocan, se solapan y aparece el <b>aliasing</b>. Esa es la explicación completa del laboratorio "De continuo a discreto".</p>
       <div class="la"><svg class="la-av" aria-hidden="true"><use href="#la"/></svg><p><b>El La dice:</b> hasta el próximo tema.</p></div>
     </div>
   </section>
+
+    <div class="nextlab"><span>¿Terminado? Sigue con el siguiente:</span><a class="go" href="correlacion.html">Tema 4 · <b>Correlación y densidad espectral</b> →</a><a href="index.html">Volver a todos los laboratorios</a></div>
 
   <footer>© 2026 Irene Fondón García · CC BY-NC-SA 4.0 · Producción asistida por IA (Claude, Anthropic). Todas las señales se generan y se transforman en el navegador. Notación: X(f) = ∫ x(t) e^(−j2πft) dt; x(t) = ∫ X(f) e^(j2πft) df; Sa(x) = sen x / x; f en hercios.</footer>
 </div>

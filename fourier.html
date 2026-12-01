@@ -153,6 +153,18 @@ footer{font-size:13px; color:var(--muted)}
 .legend .btn+.stopbtn{margin-left:0}
 .pn canvas,.lab>canvas{touch-action:manipulation}
 .tbl{max-width:100%}
+
+/* ---- navegación común entre laboratorios ---- */
+.labnav{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; padding:10px 0 4px; font:500 14px var(--sans); border-bottom:1px solid var(--line); margin-bottom:6px}
+.labnav a{color:var(--ink); text-decoration:none; padding:5px 10px; border:1px solid var(--line); border-radius:999px; background:var(--panel); white-space:nowrap}
+.labnav a:hover{border-color:var(--muted)}
+.labnav .where{font-family:var(--mono); font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+.labnav .pn2{display:flex; gap:8px}
+.nextlab{display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px 20px}
+.nextlab a{color:var(--ink); text-decoration:none; font:600 15px var(--sans)}
+.nextlab a.go{background:var(--an); color:#fff; padding:10px 16px; border-radius:8px}
+.nextlab a.go b{color:#fff}
+.nextlab span{color:var(--muted); font-size:14px}
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <symbol id="la" viewBox="0 0 48 48">
@@ -165,8 +177,9 @@ footer{font-size:13px; color:var(--muted)}
 </svg>
 
 <div class="wrap">
+  <nav class="labnav" aria-label="Laboratorios de la asignatura"><a href="index.html">← Todos los laboratorios</a><span class="where">Tema 3 · laboratorio 2 de 8</span><span class="pn2"><a href="continuo_discreto.html" aria-label="Anterior: De continuo a discreto">‹ Anterior</a><a href="transformada.html" aria-label="Siguiente: Transformada de Fourier">Siguiente ›</a></span></nav>
   <header>
-    <span class="eyebrow">Señales y Sistemas · Laboratorio virtual</span>
+    <span class="eyebrow">Señales y Sistemas · Tema 3 · Laboratorio virtual</span>
     <h1>De armónicos a señales</h1>
     <p>Construye señales periódicas sumando sinusoides y mira cómo se ven en frecuencia. Todo es interactivo: mueve los controles, escucha el resultado y contesta a las preguntas antes de comprobar.</p>
     <nav class="toc" aria-label="Partes del laboratorio">
@@ -189,7 +202,7 @@ footer{font-size:13px; color:var(--muted)}
   <!-- ===== 1 ===== -->
   <section class="lab" id="s1" aria-labelledby="h1b">
     <div><span class="parte">Parte 1</span><h2 id="h1b">Armónicos: el timbre de una nota</h2>
-      <p class="lead">Aquí la nota es siempre la misma (la fundamental f₀). Con los deslizadores cambias <b>cuánto pesa cada armónico</b> y ves cómo cambia la forma de la onda. Pulsa «Escuchar» para oír el timbre.</p></div>
+      <p class="lead">Aquí la nota es siempre la misma (la fundamental f₀). Con los deslizadores cambias <b>cuánto pesa cada armónico</b> y ves cómo cambia la forma de la onda. Pulsa "Escuchar" para oír el timbre.</p></div>
     <div class="ctrlbar">
       <div class="field"><span class="lbl">Fundamental f₀</span>
         <div class="seg" id="f0sel">
@@ -229,7 +242,7 @@ footer{font-size:13px; color:var(--muted)}
       </div>
       <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
       <p class="fb" hidden></p>
-      <p class="expl" hidden>Los dos son múltiplos de 110 Hz, y el patrón se repite cada 1/110 s, aunque la fundamental no esté presente. Pulsa «Solo 2.º y 3.º» y cuenta cuántos ciclos ves en dos periodos. Por eso todos los armónicos de f₀ construyen una señal de periodo T₀.</p>
+      <p class="expl" hidden>Los dos son múltiplos de 110 Hz, y el patrón se repite cada 1/110 s, aunque la fundamental no esté presente. Pulsa "Solo 2.º y 3.º" y cuenta cuántos ciclos ves en dos periodos. Por eso todos los armónicos de f₀ construyen una señal de periodo T₀.</p>
     </div>
     <div class="la"><svg class="la-av" aria-hidden="true"><use href="#la"/></svg><p><b>El La dice:</b> si solo cambias las amplitudes, la nota es la misma y cambia el timbre.</p></div>
   </section>
@@ -260,7 +273,7 @@ footer{font-size:13px; color:var(--muted)}
       <canvas id="c2b" width="1000" height="200" role="img" aria-label="Módulo de los coeficientes de los primeros armónicos"></canvas></div>
     <div class="legend"><span><i style="background:var(--ghost)"></i>x(t) original</span><span><i style="background:var(--an)"></i>suma de N armónicos</span>
       <button type="button" class="btn primary" id="p2play">▶ Escuchar la suma</button><button type="button" class="btn stopbtn">■ Parar sonido</button></div>
-    <p class="note">El sonido usa f₀ = 220 Hz y se quita la componente continua, que no se oye. Con la cuadrada, N = 1 suena a una sinusoide y N = 49 suena «dura»: los armónicos altos son los que dan los saltos.</p>
+    <p class="note">El sonido usa f₀ = 220 Hz y se quita la componente continua, que no se oye. Con la cuadrada, N = 1 suena a una sinusoide y N = 49 suena "dura": los armónicos altos son los que dan los saltos.</p>
     <div class="predict" data-correct="c" id="p2a">
       <span class="tag">Predice antes de tocar</span>
       <p class="pq">Con la cuadrada, subes N de 3 a 49. Cerca del salto, ¿qué pasa con el pico que se pasa del valor correcto?</p>
@@ -271,7 +284,7 @@ footer{font-size:13px; color:var(--muted)}
       </div>
       <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
       <p class="fb" hidden></p>
-      <p class="expl" hidden>Es el fenómeno de Gibbs: el pico se hace más estrecho y se acerca al salto, pero no baja de ≈ 9 % del salto. Compruébalo en «Sobreimpulso» al mover N. En el instante exacto del salto la serie vale la media de los dos lados.</p>
+      <p class="expl" hidden>Es el fenómeno de Gibbs: el pico se hace más estrecho y se acerca al salto, pero no baja de ≈ 9 % del salto. Compruébalo en "Sobreimpulso" al mover N. En el instante exacto del salto la serie vale la media de los dos lados.</p>
     </div>
     <div class="predict" data-correct="a" id="p2b">
       <span class="tag">Predice antes de tocar</span>
@@ -283,7 +296,7 @@ footer{font-size:13px; color:var(--muted)}
       </div>
       <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
       <p class="fb" hidden></p>
-      <p class="expl" hidden>La triangular es continua y sus armónicos caen como 1/n², así que con pocos ya está casi completa. Los saltos de la cuadrada necesitan muchos armónicos porque caen solo como 1/n. Mira el error en el cuadro «Potencia del error».</p>
+      <p class="expl" hidden>La triangular es continua y sus armónicos caen como 1/n², así que con pocos ya está casi completa. Los saltos de la cuadrada necesitan muchos armónicos porque caen solo como 1/n. Mira el error en el cuadro "Potencia del error".</p>
     </div>
   </section>
 
@@ -313,7 +326,7 @@ footer{font-size:13px; color:var(--muted)}
       <div><span>Es el coeficiente</span><b id="r3name"></b></div>
       <div><span>Qué significa</span><b id="r3msg" style="font-size:14px;font-family:var(--sans)"></b></div>
     </div>
-    <p class="note">La señal «3 + 2cos + 4sen» es el ejercicio 1: x(t) = 3 + 2cos(2π·100t) + 4sen(2π·300t), con f₀ = 100 Hz. Allí a₀ = 3, a₁ = 1 y b₃ = 2. Prueba n = 3 con seno y n = 1 con coseno.</p>
+    <p class="note">La señal "3 + 2cos + 4sen" es el ejercicio 1: x(t) = 3 + 2cos(2π·100t) + 4sen(2π·300t), con f₀ = 100 Hz. Allí a₀ = 3, a₁ = 1 y b₃ = 2. Prueba n = 3 con seno y n = 1 con coseno.</p>
     <div class="predict" data-correct="b" id="p3">
       <span class="tag">Predice antes de tocar</span>
       <p class="pq">Con la onda cuadrada par, ¿cuánto vale el promedio de x(t)·sen(2πf₀t), con n = 1?</p>
@@ -500,6 +513,8 @@ footer{font-size:13px; color:var(--muted)}
       <div class="la"><svg class="la-av" aria-hidden="true"><use href="#la"/></svg><p><b>El La dice:</b> ¡nos vemos en la Transformada de Fourier!</p></div>
     </div>
   </section>
+
+    <div class="nextlab"><span>¿Terminado? Sigue con el siguiente:</span><a class="go" href="transformada.html">Tema 4 · <b>Transformada de Fourier</b> →</a><a href="index.html">Volver a todos los laboratorios</a></div>
 
   <footer>© 2026 Irene Fondón García · CC BY-NC-SA 4.0 · Producción asistida por IA (Claude, Anthropic). Todas las señales se generan en el navegador. Notación: f₀ = 1/T₀ (hercios); trigonométrica x(t) = a₀ + 2 Σ [aₙ cos(2πn f₀ t) + bₙ sen(2πn f₀ t)]; exponencial x(t) = Σ Cₙ e^(j2πn f₀ t), con Cₙ = aₙ − j·bₙ, C₋ₙ = Cₙ*, C₀ = a₀.</footer>
 </div>
@@ -880,7 +895,7 @@ const QS=[
  {q:'A x(t) le sumas la constante 2 (la subes 2 unidades). ¿Qué barras del espectro cambian?',
   fig:(g,c)=>{const P=plotFrame(c,0,2,-2.2,4.2,[[0,'0'],[1,'T₀'],[2,'2T₀']],[[0,'0'],[2,'2'],[4,'4']]);curve(P,t=>Math.cos(TAU*t),0,2,600,css('--ghost'),2.2);curve(P,t=>2+Math.cos(TAU*t),0,2,600,css('--an'),2.6);},
   o:['Ninguna: una constante no tiene frecuencia','Todos los Cₙ','Solo C₀: aumenta en 2','Solo la fase'],ok:2,
-  ex:'Una constante es una «sinusoide» de frecuencia 0: solo afecta a C₀ = a₀ (el valor medio), que sube 2. El resto del espectro no se mueve.'},
+  ex:'Una constante es una "sinusoide" de frecuencia 0: solo afecta a C₀ = a₀ (el valor medio), que sube 2. El resto del espectro no se mueve.'},
  {q:'x(t) = 1 + 2cos(2πf₀t) + 2sen(2πf₀t) tiene C₀ = 1 y |C₁| = |C₋₁| = √2 (figura). ¿Cuánto vale su potencia P = Σ|Cₙ|²?',
   fig:(g,c)=>figBars(g,c,[Math.SQRT2/1.2,1/1.2,Math.SQRT2/1.2],['√2','1','√2'],-1),
   o:['3','4','5','6'],ok:2,

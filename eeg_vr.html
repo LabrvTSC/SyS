@@ -189,6 +189,18 @@ canvas.sq{aspect-ratio:1}
 .bands i{display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px}
 .upl{display:flex; flex-wrap:wrap; gap:10px; align-items:center}
 @media (max-width:860px){.mon,.quad{grid-template-columns:1fr}}
+
+/* ---- navegación común entre laboratorios ---- */
+.labnav{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; padding:10px 0 4px; font:500 14px var(--sans); border-bottom:1px solid var(--line); margin-bottom:6px}
+.labnav a{color:var(--ink); text-decoration:none; padding:5px 10px; border:1px solid var(--line); border-radius:999px; background:var(--panel); white-space:nowrap}
+.labnav a:hover{border-color:var(--muted)}
+.labnav .where{font-family:var(--mono); font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+.labnav .pn2{display:flex; gap:8px}
+.nextlab{display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px 20px}
+.nextlab a{color:var(--ink); text-decoration:none; font:600 15px var(--sans)}
+.nextlab a.go{background:var(--an); color:#fff; padding:10px 16px; border-radius:8px}
+.nextlab a.go b{color:#fff}
+.nextlab span{color:var(--muted); font-size:14px}
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <symbol id="la" viewBox="0 0 48 48">
@@ -202,8 +214,9 @@ canvas.sq{aspect-ratio:1}
 
 
 <div class="wrap">
+  <nav class="labnav" aria-label="Laboratorios de la asignatura"><a href="index.html">← Todos los laboratorios</a><span class="where">Proyecto final · laboratorio 7 de 8</span><span class="pn2"><a href="dtft_dft.html" aria-label="Anterior: DTFT y DFT">‹ Anterior</a><a href="aracne.html" aria-label="Siguiente: El concurso de Aracne">Siguiente ›</a></span></nav>
   <header>
-    <span class="eyebrow">Señales y Sistemas · Laboratorio de investigación</span>
+    <span class="eyebrow">Señales y Sistemas · Proyecto final · Laboratorio de investigación</span>
     <h1>Leer emociones en realidad virtual</h1>
     <p>Una persona se pone unas gafas de realidad virtual y un casco de electroencefalografía (EEG). Le enseñamos una playa al atardecer, una montaña rusa, un aula donde alguien insulta a un compañero o una sala del Museo del Prado. ¿Se nota en su cerebro? Con lo que has aprendido este curso (filtros, correlación, densidad espectral y DFT) vas a analizar su EEG en directo, como en un laboratorio de verdad.</p>
     <p class="note"><b>Importante:</b> las señales de esta página son <b>simuladas</b> con un modelo sencillo que imita EEG real (bandas, parpadeos, interferencia de la red). Sirven para aprender el método, no para sacar conclusiones sobre personas reales.</p>
@@ -487,6 +500,8 @@ canvas.sq{aspect-ratio:1}
     </div>
     <div class="la"><svg class="la-av" aria-hidden="true"><use href="#la"/></svg><p><b>El La dice:</b> con las herramientas de Señales y Sistemas ya puedes empezar a leer un cerebro. Lo demás es seguir aprendiendo.</p></div>
   </section>
+
+    <div class="nextlab"><span>¿Terminado? Sigue con el siguiente:</span><a class="go" href="aracne.html">Proyecto final · <b>El concurso de Aracne</b> →</a><a href="index.html">Volver a todos los laboratorios</a></div>
 
   <footer>© 2026 Irene Fondón García · CC BY-NC-SA 4.0 · Producción asistida por IA (Claude, Anthropic). Señales de EEG simuladas en el navegador con un modelo simplificado; no son datos de personas. Referencias: H. Berger (1929), Archiv für Psychiatrie und Nervenkrankheiten; P. D. Welch (1967), IEEE Trans. Audio and Electroacoustics 15(2); M. M. Bradley y P. J. Lang (1994), J. Behav. Ther. Exp. Psychiatry 25(1); S. J. Reznik y J. J. B. Allen (2018), Psychophysiology 55(1).</footer>
 </div>
