@@ -1,0 +1,823 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light}body{margin:0;font:14px sans-serif}[hidden]{display:none!important}</style><title>DTFT y DFT</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Concepto: una sola página-guion en 9 partes. Cada tipo de señal tiene su color Y su forma de trazo (línea, escalera, palitos, palitos con niveles), para no depender solo del color. */
+:root{
+  --bg:#EEF0F3; --panel:#FFFFFF; --ink:#14213D; --soft:#4A5568; --muted:#6B7587; --line:#D9DDE4; --scope:#F7F8FA;
+  --an:#2a78d6;  /* analógica */
+  --mu:#d9591f;  /* muestreada */
+  --cu:#0e8a78;  /* cuantizada */
+  --di:#6a3fb5;  /* digital */
+  --ghost:#B8C2D0; --grid:#E3E7EE; --ok:#1c7c4a; --ok-bg:#E4F4EA; --bad:#b3341f; --bad-bg:#FDEEE7; --tip-bg:#EAF1FB;
+  --sans:'IBM Plex Sans','Segoe UI',Arial,sans-serif; --mono:'IBM Plex Mono','Courier New',monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1422; --panel:#161F31; --ink:#E7EBF3; --soft:#B3BCCB; --muted:#8F9BAF; --line:#2A3650; --scope:#0F1728;
+    --an:#5b9df0; --mu:#f08a57; --cu:#3fc4ad; --di:#a58be8;
+    --ghost:#44526B; --grid:#1E2A42; --ok:#5fcf93; --ok-bg:#12301f; --bad:#f28a76; --bad-bg:#3A2418; --tip-bg:#13233b; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1422; --panel:#161F31; --ink:#E7EBF3; --soft:#B3BCCB; --muted:#8F9BAF; --line:#2A3650; --scope:#0F1728;
+  --an:#5b9df0; --mu:#f08a57; --cu:#3fc4ad; --di:#a58be8;
+  --ghost:#44526B; --grid:#1E2A42; --ok:#5fcf93; --ok-bg:#12301f; --bad:#f28a76; --bad-bg:#3A2418; --tip-bg:#13233b; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg); color:var(--ink); font-family:var(--sans); font-size:16px; line-height:1.55; margin:0;
+  padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px)); padding-block:0}
+.wrap{max-width:1180px; margin:0 auto; padding-block:28px 56px; display:flex; flex-direction:column; gap:26px}
+header{display:flex; flex-direction:column; gap:8px}
+.eyebrow{font-family:var(--mono); font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--an)}
+h1{font-size:clamp(28px,4.4vw,42px); font-weight:600; margin:0; text-wrap:balance; line-height:1.12}
+header p{margin:0; color:var(--soft); max-width:68ch}
+nav.toc{display:flex; flex-wrap:wrap; gap:8px}
+nav.toc a{font:500 14px var(--sans); color:var(--ink); text-decoration:none; padding:6px 12px; border:1px solid var(--line); border-radius:999px; background:var(--panel)}
+nav.toc a:hover{border-color:var(--an)}
+nav.toc a:focus-visible{outline:3px solid var(--an); outline-offset:2px}
+section.lab{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:24px; display:flex; flex-direction:column; gap:20px; scroll-margin-top:12px}
+.parte{font-family:var(--mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted)}
+h2{font-size:24px; margin:2px 0 6px; font-weight:600; text-wrap:balance; line-height:1.2}
+h3{font-size:16px; margin:0; font-weight:600}
+.lead{margin:0; color:var(--soft); max-width:72ch}
+.lead b, .note b{color:var(--ink); font-weight:600}
+.note{margin:0; font-size:14px; color:var(--soft); max-width:80ch}
+code,.m{font-family:var(--mono); font-size:.94em}
+/* tarjetas de motivación */
+.why{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px}
+.why div{background:var(--scope); border:1px solid var(--line); border-radius:8px; padding:14px 16px; min-width:0}
+.why p{margin:4px 0 0; font-size:14px; color:var(--soft)}
+/* controles */
+.ctrlbar{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:16px 24px; align-items:start}
+.field{display:flex; flex-direction:column; gap:6px; min-width:0}
+.field label,.field .lbl{font-size:13px; font-weight:500; color:var(--soft); display:flex; justify-content:space-between; gap:8px}
+.field output{font-family:var(--mono); color:var(--ink); font-variant-numeric:tabular-nums}
+input[type=range]{width:100%; accent-color:var(--an)}
+.seg{display:flex; flex-wrap:wrap; gap:6px}
+.seg button{font:500 14px var(--sans); padding:7px 12px; border-radius:6px; border:1px solid var(--line); background:var(--scope); color:var(--ink); cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink); color:var(--panel); border-color:var(--ink)}
+button.btn{font:600 14px var(--sans); padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--ink); cursor:pointer}
+button.btn.primary{background:var(--an); color:#fff; border-color:var(--an)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--an); outline-offset:2px}
+.readout{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px}
+.readout div{background:var(--scope); border:1px solid var(--line); border-radius:6px; padding:8px 10px; display:flex; flex-direction:column; min-width:0}
+.readout span{font-size:12px; color:var(--muted)}
+.readout b{font-family:var(--mono); font-weight:500; font-size:17px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere}
+/* cuatro señales */
+.colh{display:grid; grid-template-columns:1fr 1fr; gap:16px; font-family:var(--mono); font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:-8px}
+.four{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+.pn{display:flex; flex-direction:column; gap:8px; min-width:0}
+.pn .hd{display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap}
+.pn .nm{display:flex; align-items:center; gap:8px; font-weight:600}
+.pn .sw{width:22px; height:4px; border-radius:2px; display:inline-block}
+.chips{display:flex; gap:6px; flex-wrap:wrap}
+.chip{font-size:12px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--soft); background:var(--scope); white-space:nowrap}
+canvas{width:100%; height:auto; background:var(--scope); border:1px solid var(--line); border-radius:6px; display:block; max-width:100%}
+.pn .lis{align-self:flex-start}
+/* predicciones y retos */
+.predict{background:var(--tip-bg); border:1px solid var(--line); border-radius:8px; padding:16px; display:flex; flex-direction:column; gap:10px}
+.predict .tag{font-family:var(--mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--an)}
+.predict .pq{margin:0; font-weight:500}
+.opts{display:flex; flex-direction:column; gap:6px}
+.opts label{display:flex; gap:10px; align-items:flex-start; font-size:15px; cursor:pointer; padding:6px 8px; border-radius:6px; border:1px solid transparent}
+.opts label:hover{border-color:var(--line)}
+.opts input{margin-top:4px; width:16px; height:16px; accent-color:var(--an); flex:none}
+.opts label.right{background:var(--ok-bg); border-color:var(--ok)}
+.opts label.wrong{background:var(--bad-bg); border-color:var(--bad)}
+.fb{margin:0; font-weight:600; font-size:15px}
+.fb.ok{color:var(--ok)} .fb.no{color:var(--bad)}
+.expl{margin:0; font-size:14px; color:var(--soft); max-width:80ch}
+.predict .row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+/* tabla de muestras */
+.tbl{overflow-x:auto; border:1px solid var(--line); border-radius:6px}
+table.v{border-collapse:collapse; font-family:var(--mono); font-size:13px; font-variant-numeric:tabular-nums; width:100%}
+table.v th,table.v td{padding:5px 9px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap}
+table.v th{color:var(--muted); font-weight:500; text-align:left}
+table.v tr:last-child td,table.v tr:last-child th{border-bottom:none}
+table.v td.sel,table.v th.sel{background:var(--tip-bg); color:var(--mu); font-weight:500}
+.eq{font-family:var(--mono); font-size:15px; background:var(--scope); border:1px solid var(--line); border-radius:6px; padding:8px 12px; overflow-wrap:anywhere}
+/* operaciones */
+.two{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+.legend{display:flex; gap:14px; flex-wrap:wrap; font-size:13px; color:var(--soft)}
+.legend i{display:inline-block; width:18px; height:3px; vertical-align:middle; margin-right:5px; border-radius:2px}
+/* imagen */
+.imgrow{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr); gap:16px; align-items:start}
+.imgrow figure{margin:0; display:flex; flex-direction:column; gap:6px; min-width:0}
+.imgrow figcaption{font-size:13px; color:var(--soft)}
+.imgrow canvas{image-rendering:pixelated; aspect-ratio:1; touch-action:none}
+#idig{cursor:crosshair}
+.mat{display:grid; gap:2px; font-family:var(--mono); font-size:12px; font-variant-numeric:tabular-nums}
+.mat div{display:flex; align-items:center; justify-content:center; height:30px; border-radius:3px; min-width:0}
+.mat .ix{color:var(--muted); font-size:11px}
+.mat .c{outline:2px solid var(--mu); outline-offset:-2px}
+/* juego */
+.game{display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:20px; align-items:start}
+.q-card{background:var(--scope); border:1px solid var(--line); border-radius:8px; padding:16px; min-height:120px; display:flex; flex-direction:column; justify-content:center}
+.q-card p{margin:0; font-size:17px}
+.answers{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.answers button{font:600 15px var(--sans); padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; text-align:left; display:flex; align-items:center; gap:8px}
+.answers button:disabled{cursor:default; opacity:.9}
+.answers button .sw{width:14px; height:14px; border-radius:50%; flex:none}
+.answers button.right{background:var(--ok-bg); border-color:var(--ok)}
+.answers button.wrong{background:var(--bad-bg); border-color:var(--bad)}
+.prog{font-family:var(--mono); font-size:13px; color:var(--muted); display:flex; justify-content:space-between; gap:8px}
+.bar{height:6px; background:var(--line); border-radius:3px; overflow:hidden}
+.bar i{display:block; height:100%; background:var(--an); width:0; transition:width .25s}
+/* adelanto */
+.teaser{border:1px dashed var(--muted); border-radius:10px; padding:16px; display:flex; flex-direction:column; gap:14px}
+.teaser .tg{font-family:var(--mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--mu)}
+.teaser h3{font-size:18px}
+footer{font-size:13px; color:var(--muted)}
+@media (max-width:860px){
+  .four,.two,.game,.imgrow{grid-template-columns:1fr}
+  .colh{display:none}
+  .answers{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){ *{transition:none!important} }
+:root{ --la-fill:#FFE8A3; --la-line:#14213D; --la-wave:#d9591f; }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --la-fill:#F2D27A; --la-line:#0E1422; --la-wave:#f08a57; } }
+:root[data-theme="dark"]{ --la-fill:#F2D27A; --la-line:#0E1422; --la-wave:#f08a57; }
+/* mascota La */
+.la{display:flex; align-items:center; gap:12px; background:var(--scope); border:1px solid var(--line); border-left:4px solid var(--mu); border-radius:8px; padding:10px 14px}
+.la-av{width:44px; height:44px; flex:none}
+.la p{margin:0; font-size:15px; color:var(--soft)}
+.la p b{color:var(--ink)}
+/* deslizadores de armónicos */
+.hs{display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px 16px}
+.hs .field label{font-family:var(--mono); font-size:12px}
+.stopbtn{font:600 14px var(--sans); padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--ink); cursor:pointer}
+.legend .btn,.legend .stopbtn{margin-left:auto}
+.legend .btn+.stopbtn{margin-left:0}
+.pn canvas,.lab>canvas{touch-action:manipulation}
+.tbl{max-width:100%}
+.chain{display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px}
+.bx{border:2px solid var(--line); border-radius:8px; padding:10px 14px; background:var(--scope); font-family:var(--mono); font-size:15px; text-align:center}
+.bx.on{border-color:var(--mu); background:var(--tip-bg); color:var(--ink); font-weight:500}
+.bx.off{border-style:dashed; color:var(--muted); font-size:13px}
+.ar{font-size:20px; color:var(--muted)}
+.sub{display:none; flex-direction:column; gap:14px} .sub.on{display:flex}
+canvas.px{image-rendering:pixelated; aspect-ratio:1; max-width:100%}
+.imgs{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px}
+.imgs figure{margin:0; display:flex; flex-direction:column; gap:6px; min-width:0} .imgs figcaption{font-size:13px; color:var(--soft)}
+@media (max-width:860px){.imgs{grid-template-columns:1fr}}
+:root{--gra:#8c1d40}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--gra:#e88aa8}}
+:root[data-theme="dark"]{--gra:#e88aa8}
+canvas.ph{aspect-ratio:auto}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="la" viewBox="0 0 48 48">
+    <path d="M24 17c-5-3 5-6 0-9s5-6 0-8" transform="translate(0 4)" fill="none" stroke="var(--la-wave)" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="24" cy="6" r="2.6" fill="var(--la-wave)"/>
+    <circle cx="24" cy="31" r="15" fill="var(--la-fill)" stroke="var(--la-line)" stroke-width="2"/>
+    <circle cx="19" cy="29" r="2.1" fill="var(--la-line)"/><circle cx="29" cy="29" r="2.1" fill="var(--la-line)"/>
+    <path d="M19.5 35.5q4.5 3.5 9 0" fill="none" stroke="var(--la-line)" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
+</svg>
+
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Señales y Sistemas · Laboratorio virtual</span>
+    <h1>DTFT y DFT</h1>
+    <p>Aiko le ha mandado a Alma una grabación desde Kioto. En el móvil de Alma no hay ninguna curva: hay una lista de números x[n]. ¿Tiene espectro una lista? Sí, y lo vas a construir sumando flechitas. Luego verás que el ordenador solo guarda unos pocos puntos de ese espectro: eso es la DFT. Mueve, mira y contesta antes de comprobar.</p>
+    <nav class="toc" aria-label="Partes del laboratorio">
+      <a href="#s0">La lista</a><a href="#s1">1 · Construir la DTFT</a><a href="#s2">2 · Ejemplos</a><a href="#s3">3 · ¡Sorpresa!</a><a href="#s4">4 · Predice</a><a href="#s5">5 · La DFT</a><a href="#s6">6 · Negativas</a><a href="#s7">7 · El silbido</a><a href="#s8">8 · La inversa</a><a href="#s9">9 · Juego</a><a href="#s10">10 · Fin del viaje</a>
+    </nav>
+  </header>
+
+  <!-- 0 -->
+  <section class="lab" id="s0" aria-labelledby="h0">
+    <div><h2 id="h0">Una lista de números</h2>
+      <p class="lead">Alma abre la grabación y ve esto: x[0], x[1], x[2]… Ya no hay segundos, solo el número de muestra n. La frecuencia se mide ahora en <b>ciclos por muestra</b>: f̂ = f / fₛ, sin unidades. ¿Cómo se calcula el espectro de una lista?</p></div>
+    <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>x[n] = cos(2π·n/8): el silbido de 1 kHz de Alma, muestreado a fₛ = 8 kHz</span><span class="chip">n (sin unidades)</span></div>
+      <canvas id="c0" width="1000" height="220" role="img" aria-label="Secuencia x[n]"></canvas></div>
+    <div class="legend"><button type="button" class="btn primary" id="a0">▶ Oír la lista a 8000 números por segundo</button><button type="button" class="stopbtn">■ Parar sonido</button></div>
+    <div class="why">
+      <div><h3>DTFT</h3><p>La transformada de Fourier de tiempo discreto (discrete-time Fourier transform): una curva continua X(f̂), periódica de periodo 1.</p></div>
+      <div><h3>DFT</h3><p>La transformada discreta de Fourier (discrete Fourier transform): N números X[k], que son muestras de esa curva.</p></div>
+      <div><h3>Notación</h3><p>Siempre f̂ (ciclos por muestra). f̂ = ½ corresponde a f = fₛ/2.</p></div>
+    </div>
+  </section>
+
+  <!-- 1 -->
+  <section class="lab" id="s1" aria-labelledby="h1b">
+    <div><span class="parte">Parte 1</span><h2 id="h1b">Construir la DTFT sumando flechas</h2>
+      <p class="lead">La DTFT es <b>X(f̂) = Σₙ x[n]·e^(−j2πf̂n)</b>. Cada término es una flecha (un número complejo) de longitud x[n] girada un ángulo −2πf̂n. Se ponen una detrás de otra y X(f̂) es la flecha que va del origen al final. Mueve f̂ y mira cómo cambia la suma.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><span class="lbl">Lista x[n]</span>
+        <div class="seg" id="sg1"><button type="button" data-v="p4" aria-pressed="true">Cuatro deltas: 1, 1, 1, 1</button><button type="button" data-v="exp" aria-pressed="false">0,8ⁿ·u[n]</button></div></div>
+      <div class="field"><label for="fh1">Frecuencia f̂ <output id="ofh1">0,1</output></label>
+        <input id="fh1" type="range" min="-1.5" max="1.5" step="0.005" value="0.1"></div>
+      <div class="field"><span class="lbl">Animación</span><div class="seg"><button type="button" id="sw1" aria-pressed="false">▶ Barrer f̂</button></div></div>
+    </div>
+    <div class="readout">
+      <div><span>|X(f̂)|</span><b id="r1m"></b></div>
+      <div><span>Fase de X(f̂)</span><b id="r1p"></b></div>
+      <div><span>|X(f̂ + 1)|</span><b id="r1q"></b></div>
+    </div>
+    <div class="two">
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--di)"></i>Flechas x[n]·e^(−j2πf̂n) en el plano complejo</span><span class="chip">morada: X(f̂)</span></div>
+        <canvas id="c1a" width="900" height="560" role="img" aria-label="Suma de fasores"></canvas></div>
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--gra)"></i>|X(f̂)| y el punto actual</span><span class="chip">f̂ en ciclos/muestra</span></div>
+        <canvas id="c1b" width="900" height="560" role="img" aria-label="Módulo de la DTFT"></canvas></div>
+    </div>
+    <div class="predict" data-correct="b" id="p1">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">Cambias f̂ = 0,1 por f̂ = 1,1. ¿Qué pasa con las flechas?</p>
+      <div class="opts">
+        <label><input type="radio" name="p1" value="a"> Giran más deprisa y la suma es más pequeña.</label>
+        <label><input type="radio" name="p1" value="b"> Quedan exactamente igual: e^(−j2π·1·n) = 1 para todo n entero, así que X(f̂ + 1) = X(f̂).</label>
+        <label><input type="radio" name="p1" value="c"> Cambian de sentido.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>Como n es entero, sumar 1 a f̂ añade a cada flecha una vuelta completa, que no se nota. Por eso <b>X(f̂) es periódica de periodo 1</b> y basta con mirar de −½ a ½. Compruébalo con el deslizador: |X(f̂ + 1)| siempre coincide con |X(f̂)|.</p>
+    </div>
+    <div class="la"><svg class="la-av" aria-hidden="true"><use href="#la"/></svg><p><b>El La dice:</b> cuando las flechas van todas en la misma dirección, se suman y X es grande. Cuando dan la vuelta completa, se anulan.</p></div>
+  </section>
+
+  <!-- 2 -->
+  <section class="lab" id="s2" aria-labelledby="h2b">
+    <div><span class="parte">Parte 2</span><h2 id="h2b">Ejemplos de los apuntes</h2>
+      <p class="lead">Dos DTFT que se calculan con la <b>suma geométrica</b>, no con las tablas de tiempo continuo. El pulso de L muestras da X(f̂) = sen(πf̂L)/sen(πf̂)·e^(−jπf̂(L−1)). La exponencial aⁿ·u[n], con |a| &lt; 1, da X(f̂) = 1/(1 − a·e^(−j2πf̂)). Los puntos son la fórmula y la curva es la suma calculada.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><span class="lbl">Señal</span>
+        <div class="seg" id="sg2"><button type="button" data-v="pul" aria-pressed="true">Pulso de L muestras</button><button type="button" data-v="exp" aria-pressed="false">aⁿ·u[n]</button></div></div>
+      <div class="field" id="fL2"><label for="L2">Longitud L <output id="oL2">4</output></label><input id="L2" type="range" min="1" max="12" step="1" value="4"></div>
+      <div class="field" id="fa2" hidden><label for="a2">Constante a <output id="oa2">0,7</output></label><input id="a2" type="range" min="-0.9" max="0.9" step="0.05" value="0.7"></div>
+    </div>
+    <div class="readout">
+      <div><span>X(0) = Σ x[n]</span><b id="r2a"></b></div>
+      <div><span>|X(½)|</span><b id="r2b"></b></div>
+      <div><span>Fórmula</span><b id="r2c" style="font-size:13px"></b></div>
+    </div>
+    <div class="two">
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>x[n]</span><span class="chip">n</span></div>
+        <canvas id="c2a" width="900" height="280" role="img" aria-label="Secuencia"></canvas></div>
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--gra)"></i>|X(f̂)|: suma (curva) y fórmula (puntos)</span><span class="chip">f̂</span></div>
+        <canvas id="c2b" width="900" height="280" role="img" aria-label="DTFT"></canvas></div>
+    </div>
+    <div class="predict" data-correct="c" id="p2">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">Con aⁿ·u[n], cambias a = 0,7 por a = −0,7. ¿Dónde estará el máximo de |X(f̂)|?</p>
+      <div class="opts">
+        <label><input type="radio" name="p2" value="a"> Sigue en f̂ = 0.</label>
+        <label><input type="radio" name="p2" value="b"> Desaparece: |X(f̂)| es plana.</label>
+        <label><input type="radio" name="p2" value="c"> En f̂ = ±½: la señal cambia de signo en cada muestra, que es la frecuencia más alta posible.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>Con a &lt; 0 los valores alternan +, −, +, −… Una señal que oscila lo más rápido posible tiene su energía en f̂ = ½, es decir, en f = fₛ/2. En la fórmula, 1 − a·e^(−j2πf̂) es mínimo donde e^(−j2πf̂) = −1.</p>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="lab" id="s3" aria-labelledby="h3b">
+    <div><span class="parte">Parte 3</span><h2 id="h3b">¡Sorpresa! Esta curva ya la conoces</h2>
+      <p class="lead">Si x[n] = x(n·Tₛ), la DTFT es Σ x(nTₛ)·e^(−j2πf̂n). Compárala con el espectro de la señal muestreada del tema anterior: Xₛ(f) = Σ x(nTₛ)·e^(−j2πfnTₛ). ¡Es la misma suma con <b>f̂ = f·Tₛ = f / fₛ</b>! La DTFT es Xₛ(f) con el eje reescalado: las copias que estaban cada fₛ ahora están cada 1. Mueve fₛ y mira los dos ejes.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><label for="fs3">Frecuencia de muestreo fₛ <output id="ofs3">4 kHz</output></label><input id="fs3" type="range" min="1.5" max="8" step="0.5" value="4"></div>
+    </div>
+    <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--gra)"></i>Xₛ(f)/fₛ en kHz (señal de banda B = 1 kHz)</span><span class="chip">f en kHz</span></div>
+      <canvas id="c3a" width="1000" height="240" role="img" aria-label="Espectro en kHz"></canvas></div>
+    <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--gra)"></i>La misma curva, X(f̂)/fₛ, en ciclos por muestra</span><span class="chip">f̂ = f / fₛ</span></div>
+      <canvas id="c3b" width="1000" height="240" role="img" aria-label="Espectro en f gorro"></canvas></div>
+    <div class="readout">
+      <div><span>f = fₛ/2 se convierte en</span><b>f̂ = ½</b></div>
+      <div><span>La banda B = 1 kHz llega hasta</span><b id="r3b"></b></div>
+      <div><span>Las copias están cada</span><b id="r3c"></b></div>
+    </div>
+    <div class="legend"><span><i style="background:var(--gra)"></i>espectro original (k = 0)</span><span><i style="background:var(--mu)"></i>copias</span></div>
+    <div class="la"><svg class="la-av" aria-hidden="true"><use href="#la"/></svg><p><b>El La dice:</b> la periodicidad de la DTFT no es un truco matemático: son las copias del muestreo.</p></div>
+  </section>
+
+  <!-- 4 -->
+  <section class="lab" id="s4" aria-labelledby="h4b">
+    <div><span class="parte">Parte 4</span><h2 id="h4b">Predice: un tono de 1 kHz muestreado</h2>
+      <p class="lead">El silbido de 1 kHz tiene dos deltas en ±1 kHz. En f̂ caen en ±f₀/fₛ, más sus copias cada 1. Las deltas originales van en granate, las copias en naranja, y las copias que se cuelan en la banda (−½, ½) por aliasing en azul.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><span class="lbl">Frecuencia de muestreo fₛ</span>
+        <div class="seg" id="sg4"><button type="button" data-v="8" aria-pressed="true">8 kHz</button><button type="button" data-v="4" aria-pressed="false">4 kHz</button><button type="button" data-v="1.5" aria-pressed="false">1,5 kHz</button></div></div>
+    </div>
+    <div class="readout">
+      <div><span>f̂₀ = f₀/fₛ</span><b id="r4a"></b></div>
+      <div><span>Deltas dentro de (−½, ½)</span><b id="r4b"></b></div>
+      <div><span>¿Aliasing?</span><b id="r4c"></b></div>
+    </div>
+    <div class="two">
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>x[n] y el tono de 1 kHz (gris)</span><span class="chip">n</span></div>
+        <canvas id="c4a" width="900" height="280" role="img" aria-label="Muestras del tono"></canvas></div>
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--gra)"></i>X(f̂): deltas y copias</span><span class="chip">f̂</span></div>
+        <canvas id="c4b" width="900" height="280" role="img" aria-label="Deltas en f gorro"></canvas></div>
+    </div>
+    <div class="predict" data-correct="b" id="p4">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">Con fₛ = 1,5 kHz, ¿dónde aparecen deltas dentro de (−½, ½)?</p>
+      <div class="opts">
+        <label><input type="radio" name="p4" value="a"> En ±2/3, porque 1/1,5 = 0,667.</label>
+        <label><input type="radio" name="p4" value="b"> En ±1/3: la copia de −2/3 se desplaza +1 y cae en 1/3 (aliasing).</label>
+        <label><input type="radio" name="p4" value="c"> No aparece ninguna.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>±2/3 queda fuera de (−½, ½). Las copias −2/3 + 1 = 1/3 y 2/3 − 1 = −1/3 sí caen dentro: el móvil cree que el tono es de 1/3 · 1,5 = 0,5 kHz. Es el aliasing del tema de muestreo, visto en f̂.</p>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="lab" id="s5" aria-labelledby="h5b">
+    <div><span class="parte">Parte 5</span><h2 id="h5b">De la DTFT a la DFT: quedarse con N puntos</h2>
+      <p class="lead">X(f̂) es una curva continua y el ordenador no puede guardar infinitos valores. Se queda con N muestras equiespaciadas en un periodo, en <b>f̂ = k/N</b>, con k = 0, 1, …, N − 1: <b>X[k] = Σₙ₌₀^(N−1) x[n]·e^(−j2πkn/N)</b>. Eso es la DFT. Si N es mayor que la longitud de la señal, se completa con ceros.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><label for="N5">Número de puntos N <output id="oN5">8</output></label><input id="N5" type="range" min="4" max="64" step="1" value="8"></div>
+    </div>
+    <div class="readout">
+      <div><span>Separación entre puntos Δf̂ = 1/N</span><b id="r5a"></b></div>
+      <div><span>Con fₛ = 8 kHz, Δf = fₛ/N</span><b id="r5b"></b></div>
+      <div><span>X[0]</span><b id="r5c"></b></div>
+    </div>
+    <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>x[n]: pulso de 4 muestras y ceros hasta N</span><span class="chip">n</span></div>
+      <canvas id="c5a" width="1000" height="200" role="img" aria-label="Secuencia con ceros"></canvas></div>
+    <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--gra)"></i>|X(f̂)| (gris) y los N valores |X[k]| (granate) en f̂ = k/N</span><span class="chip">f̂ de 0 a 1</span></div>
+      <canvas id="c5b" width="1000" height="280" role="img" aria-label="DFT como muestras de la DTFT"></canvas></div>
+    <div class="predict" data-correct="a" id="p5">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">Pasas de N = 8 a N = 32. ¿Qué cambia?</p>
+      <div class="opts">
+        <label><input type="radio" name="p5" value="a"> Hay más puntos, pero sobre la misma curva X(f̂).</label>
+        <label><input type="radio" name="p5" value="b"> La curva X(f̂) se vuelve más estrecha.</label>
+        <label><input type="radio" name="p5" value="c"> Los valores de los picos se multiplican por 4.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>La señal es la misma (los ceros añadidos no suman nada), así que la curva X(f̂) no cambia. La DFT solo la mira en más sitios: Δf̂ = 1/N.</p>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="lab" id="s6" aria-labelledby="h6b">
+    <div><span class="parte">Parte 6</span><h2 id="h6b">¿Dónde están las frecuencias negativas?</h2>
+      <p class="lead">La DFT mira el periodo de f̂ = 0 a f̂ = 1, no de −½ a ½. Como X(f̂) es periódica, es solo otro intervalo: los puntos de <b>k = N/2 a N − 1</b> son en realidad las <b>frecuencias negativas</b>, con f̂ = k/N − 1. Cambia la vista y mira cómo se mueven.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><span class="lbl">Vista</span>
+        <div class="seg" id="sg6"><button type="button" data-v="01" aria-pressed="true">De 0 a 1 (como sale la DFT)</button><button type="button" data-v="c" aria-pressed="false">De −½ a ½ (centrada)</button></div></div>
+      <div class="field"><label for="k6">Elige un índice k <output id="ok6">12</output></label><input id="k6" type="range" min="0" max="15" step="1" value="12"></div>
+    </div>
+    <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--an)"></i>|X[k]| de 0,8ⁿ con N = 16</span><span class="chip">azul: positivas · naranja: negativas · morado: f̂ = ½</span></div>
+      <canvas id="c6" width="1000" height="300" role="img" aria-label="DFT con frecuencias negativas"></canvas></div>
+    <div class="eq" id="r6"></div>
+    <div class="la"><svg class="la-av" aria-hidden="true"><use href="#la"/></svg><p><b>El La dice:</b> si ves un pico en k = N − 2, no es una frecuencia altísima: es f̂ = −2/N, una frecuencia negativa pequeña.</p></div>
+  </section>
+
+  <!-- 7 -->
+  <section class="lab" id="s7" aria-labelledby="h7b">
+    <div><span class="parte">Parte 7</span><h2 id="h7b">El silbido de Alma</h2>
+      <p class="lead">Alma silba 1 kHz en Sevilla y el móvil de Aiko lo recibe en Kioto a fₛ = 8 kHz: x[n] = cos(2π·n/8), con un periodo de 8 muestras. Calcula su DFT con N puntos. Cada índice k corresponde a la frecuencia f = k·fₛ/N.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><span class="lbl">Número de puntos N</span>
+        <div class="seg" id="sg7"><button type="button" data-v="8" aria-pressed="false">8</button><button type="button" data-v="16" aria-pressed="true">16</button><button type="button" data-v="32" aria-pressed="false">32</button><button type="button" data-v="64" aria-pressed="false">64</button></div></div>
+    </div>
+    <div class="readout">
+      <div><span>Δf = fₛ/N</span><b id="r7a"></b></div>
+      <div><span>Picos en k =</span><b id="r7b"></b></div>
+      <div><span>|X[k]| en los picos</span><b id="r7c"></b></div>
+      <div><span>Frecuencias de los picos</span><b id="r7d"></b></div>
+    </div>
+    <div class="two">
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>x[n], n = 0 … N − 1</span><span class="chip">n</span></div>
+        <canvas id="c7a" width="900" height="280" role="img" aria-label="Silbido muestreado"></canvas></div>
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--gra)"></i>|X[k]|, k = 0 … N − 1</span><span class="chip">k</span></div>
+        <canvas id="c7b" width="900" height="280" role="img" aria-label="DFT del silbido"></canvas></div>
+    </div>
+    <div class="legend"><button type="button" class="btn primary" id="a7">▶ Oír el silbido</button><button type="button" class="stopbtn">■ Parar sonido</button></div>
+    <div class="predict" data-correct="c" id="p7">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">Con N = 16, ¿en qué k aparecen los picos?</p>
+      <div class="opts">
+        <label><input type="radio" name="p7" value="a"> Solo en k = 1, porque es un solo tono.</label>
+        <label><input type="radio" name="p7" value="b"> En k = 2 y k = −2.</label>
+        <label><input type="radio" name="p7" value="c"> En k = 2 (1 kHz) y k = 14, que es −1 kHz.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>f̂₀ = 1/8 = 2/16, así que k = 2. El coseno tiene también −1 kHz, que en la DFT aparece en k = 16 − 2 = 14. Cada pico vale N/2 = 8 porque cos = (e^(j…) + e^(−j…))/2 y la suma tiene N términos.</p>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section class="lab" id="s8" aria-labelledby="h8b">
+    <div><span class="parte">Parte 8</span><h2 id="h8b">La vuelta: de X[k] a x[n]</h2>
+      <p class="lead">La DFT inversa reconstruye la lista sumando N oscilaciones: <b>x[n] = (1/N) Σₖ₌₀^(N−1) X[k]·e^(j2πkn/N)</b>. Añade los términos de uno en uno: primero la media (k = 0) y después cada pareja k y N − k, que juntas dan una oscilación real. Con todos, la lista sale exacta.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><label for="m8">Términos sumados <output id="om8">k = 0</output></label><input id="m8" type="range" min="0" max="4" step="1" value="0"></div>
+    </div>
+    <div class="readout">
+      <div><span>Error máximo |x[n] − suma|</span><b id="r8a"></b></div>
+      <div><span>Términos incluidos</span><b id="r8b"></b></div>
+    </div>
+    <div class="two">
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--an)"></i>x[n] (gris) y la suma parcial (azul)</span><span class="chip">n</span></div>
+        <canvas id="c8a" width="900" height="280" role="img" aria-label="Reconstrucción"></canvas></div>
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--gra)"></i>|X[k]|: en color los términos ya sumados</span><span class="chip">k</span></div>
+        <canvas id="c8b" width="900" height="280" role="img" aria-label="Coeficientes de la DFT"></canvas></div>
+    </div>
+    <div class="predict" data-correct="a" id="p8">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">Con todos los términos (N = 8), ¿cuánto vale el error?</p>
+      <div class="opts">
+        <label><input type="radio" name="p8" value="a"> Cero: con N términos la lista sale exacta.</label>
+        <label><input type="radio" name="p8" value="b"> Pequeño, pero no cero, como en las series de Fourier con discontinuidades.</label>
+        <label><input type="radio" name="p8" value="c"> Depende de la señal.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>Con N números de entrada y N de salida no se pierde nada: la DFT y su inversa son un cambio de "idioma" sin pérdidas. No hay fenómeno de Gibbs porque solo hay que acertar en N puntos.</p>
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section class="lab" id="s9" aria-labelledby="h9b">
+    <div><span class="parte">Parte 9</span><h2 id="h9b">¿Hablas el idioma de las listas?</h2>
+      <p class="lead">Ocho preguntas para aplicar lo que has visto. Al contestar ves la explicación.</p></div>
+    <div class="game">
+      <div class="gl">
+        <div class="prog"><span id="gprog">Pregunta 1 de 8</span><span id="gscore">Aciertos: 0</span></div>
+        <div class="bar"><i id="gbar"></i></div>
+        <div class="q-card" id="gq"></div>
+        <canvas id="gcan" width="900" height="300" role="img" aria-label="Figura de la pregunta"></canvas>
+      </div>
+      <div class="gr">
+        <div class="answers" id="gans"></div>
+        <p class="fb" id="gfb" hidden></p>
+        <p class="expl" id="gex" hidden></p>
+        <div class="row" style="display:flex;gap:10px"><button type="button" class="btn primary" id="gnext" hidden>Siguiente</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 -->
+  <section class="lab" id="s10" aria-labelledby="h10b">
+    <div><span class="parte">Parte 10</span><h2 id="h10b">Fin del viaje</h2>
+      <p class="lead">Una en Sevilla y otra en Kioto, Alma y Aiko han aprendido a mirar cada señal en el tiempo y en la frecuencia: armónicos, ecos, correlaciones, muestras y, por fin, listas de números. Su viaje sigue en Teoría de la Comunicación y en el resto de la carrera.</p></div>
+    <div class="teaser">
+      <span class="tg">Resumen de las fórmulas</span>
+      <div class="eq">DTFT: X(f̂) = Σₙ x[n]·e^(−j2πf̂n)      x[n] = ∫ de −½ a ½ de X(f̂)·e^(j2πf̂n) df̂</div>
+      <div class="eq">DFT: X[k] = Σₙ₌₀^(N−1) x[n]·e^(−j2πkn/N)      x[n] = (1/N) Σₖ₌₀^(N−1) X[k]·e^(j2πkn/N)</div>
+      <canvas id="c10" width="1000" height="200" role="img" aria-label="Sevilla y Kioto unidas por una onda"></canvas>
+      <div class="la"><svg class="la-av" aria-hidden="true"><use href="#la"/></svg><p><b>El La dice:</b> ¡gracias por acompañarnos! Nos oímos en la próxima asignatura.</p></div>
+    </div>
+  </section>
+
+  <footer>© 2026 Irene Fondón García · CC BY-NC-SA 4.0 · Producción asistida por IA (Claude, Anthropic). Todas las señales se generan en el navegador. Notación: f̂ = f/fₛ (ciclos por muestra); X(f̂) DTFT, periódica de periodo 1; X[k] DFT, muestras de X(f̂) en f̂ = k/N.</footer>
+</div>
+<script>
+
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt=(v,d=0)=>v.toLocaleString('es-ES',{maximumFractionDigits:d,minimumFractionDigits:d});
+const fm=(v,d=2)=>v.toLocaleString('es-ES',{maximumFractionDigits:d});
+const TAU=2*Math.PI, PI=Math.PI, MONO='"IBM Plex Mono", "Courier New", monospace';
+const MINUS=s=>String(s).replace(/-/g,'−');
+const SUBD='₀₁₂₃₄₅₆₇₈₉';
+const sub=n=>String(n).split('').map(d=>d==='-'?'₋':SUBD[+d]).join('');
+const Sa=x=>Math.abs(x)<1e-12?1:Math.sin(x)/x;
+function seg(id,cb){const g=$(id);g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));cb(b.dataset.v);});}
+function geom(c){const r=c.clientWidth||c.width;const k=Math.max(1,c.width/r);const u=11.5*k;return{W:c.width,H:c.height,k,u,pl:3.4*u,pr:1.2*u,pt:1.2*u,pb:2.6*u};}
+
+/* ---------- predicciones ---------- */
+function initPredict(card,onDone){
+  card.querySelectorAll('input[type=radio]').forEach(r=>{r.id=card.id+'-'+r.value;});
+  const fb=card.querySelector('.fb'),ex=card.querySelector('.expl'),btn=card.querySelector('.chk');
+  btn.addEventListener('click',()=>{
+    const sel=card.querySelector('input:checked');
+    if(!sel){fb.hidden=false;fb.className='fb no';fb.textContent='Elige una opción antes de comprobar.';return;}
+    const ok=sel.value===card.dataset.correct;
+    card.querySelectorAll('.opts label').forEach(l=>{l.classList.remove('right','wrong');const v=l.querySelector('input').value;if(v===card.dataset.correct)l.classList.add('right');else if(v===sel.value)l.classList.add('wrong');});
+    fb.hidden=false;fb.className='fb '+(ok?'ok':'no');fb.textContent=ok?'Correcto.':'No exactamente. Lee la explicación.';
+    ex.hidden=false;
+    if(onDone)onDone(ok);
+  });
+}
+document.querySelectorAll('.predict[data-correct]').forEach(c=>initPredict(c));
+
+/* ---------- audio ---------- */
+let actx=null,node=null;
+function stopSound(){if(node){try{node.stop();}catch(e){}node=null;}}
+function playBuf(buf,rate){
+  try{
+    if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==='suspended')actx.resume();
+    stopSound();
+    const ab=actx.createBuffer(1,buf.length,rate);ab.copyToChannel(buf,0);
+    node=actx.createBufferSource();node.buffer=ab;
+    const gn=actx.createGain();gn.gain.value=0.5;node.connect(gn).connect(actx.destination);node.start();
+  }catch(e){}
+}
+function fade(x,ms,SR){const n=Math.round(ms/1000*SR);for(let i=0;i<n&&i<x.length;i++){const w=i/n;x[i]*=w;x[x.length-1-i]*=w;}return x;}
+function normalize(y,peak){let m=0;for(let i=0;i<y.length;i++)m=Math.max(m,Math.abs(y[i]));if(m>0)for(let i=0;i<y.length;i++)y[i]*=peak/m;return y;}
+document.querySelectorAll('.stopbtn').forEach(b=>b.addEventListener('click',stopSound));
+
+/* ---------- dibujo ---------- */
+function plotFrame(c,x0,x1,y0,y1,xt,yt,box){
+  const g=c.getContext('2d'),G=geom(c),{W,H,k,u,pl,pr}=G;
+  const top=box?box[0]:G.pt,bot=box?box[1]:H-G.pb;
+  const X=t=>pl+(t-x0)/(x1-x0)*(W-pl-pr),Y=v=>top+(y1-v)/(y1-y0)*(bot-top);
+  if(!box)g.clearRect(0,0,W,H);
+  g.font=u+'px '+MONO;g.lineWidth=k;g.setLineDash([]);
+  g.strokeStyle=css('--grid');
+  yt.forEach(([v])=>{g.beginPath();g.moveTo(pl,Y(v));g.lineTo(W-pr,Y(v));g.stroke();});
+  xt.forEach(([v])=>{g.beginPath();g.moveTo(X(v),top);g.lineTo(X(v),bot);g.stroke();});
+  if(y0<0&&y1>0){g.strokeStyle=css('--line');g.lineWidth=1.5*k;g.beginPath();g.moveTo(pl,Y(0));g.lineTo(W-pr,Y(0));g.stroke();}
+  g.fillStyle=css('--muted');g.textAlign='right';g.textBaseline='middle';
+  yt.forEach(([v,l])=>g.fillText(l,pl-.5*u,Y(v)));
+  g.textAlign='center';g.textBaseline='top';
+  xt.forEach(([v,l])=>g.fillText(l,X(v),bot+.5*u));
+  g.textBaseline='alphabetic';
+  const inv=px=>x0+(px-pl)/(W-pl-pr)*(x1-x0);
+  return {g,G,X,Y,inv,top,bot,k,u,W,H,pl,pr};
+}
+function clipBox(P){const {g,pl,W,pr,top,bot}=P;g.save();g.beginPath();g.rect(pl,top-2,W-pl-pr,bot-top+4);g.clip();}
+function curve(P,f,x0,x1,n,color,w){
+  const {g,X,Y,k}=P;clipBox(P);g.beginPath();
+  for(let i=0;i<=n;i++){const t=x0+(x1-x0)*i/n;const px=X(t),py=Y(f(t));i?g.lineTo(px,py):g.moveTo(px,py);}
+  g.strokeStyle=color;g.lineWidth=w*k;g.lineJoin='round';g.stroke();g.restore();
+}
+function stems(P,items,color,w,dot){
+  const {g,X,Y,k,u}=P;g.strokeStyle=color;g.fillStyle=color;g.lineWidth=w*k;
+  items.forEach(([x,y,col])=>{if(col){g.strokeStyle=col;g.fillStyle=col;}g.beginPath();g.moveTo(X(x),Y(0));g.lineTo(X(x),Y(y));g.stroke();if(dot){g.beginPath();g.arc(X(x),Y(y),.32*u,0,TAU);g.fill();}});
+}
+function bars(P,items,bw){
+  const {g,X,Y}=P;items.forEach(([x,y,col])=>{g.fillStyle=col;const x0=X(x)-bw/2;const y0=Y(0),y1=Y(y);g.fillRect(x0,Math.min(y0,y1),bw,Math.abs(y1-y0)||1);});
+}
+function label(P,txt,x,y,color,al){const {g,u}=P;g.font=u+'px '+MONO;g.fillStyle=color||css('--soft');g.textAlign=al||'left';g.textBaseline='alphabetic';g.fillText(txt,x,y);}
+
+
+/* ---------- utilidades nuevas ---------- */
+function curveGap(P,f,x0,x1,n,color,w){
+  const {g,X,Y,k}=P;clipBox(P);g.beginPath();let pen=false;
+  for(let i=0;i<=n;i++){const t=x0+(x1-x0)*i/n,v=f(t);if(!isFinite(v)){pen=false;continue;}const px=X(t),py=Y(v);if(pen)g.lineTo(px,py);else{g.moveTo(px,py);pen=true;}}
+  g.strokeStyle=color;g.lineWidth=w*k;g.lineJoin='round';g.stroke();g.restore();
+}
+function arrow(P,x,h,color,txt){
+  const {g,X,Y,k,u}=P;g.strokeStyle=color;g.fillStyle=color;g.lineWidth=2.6*k;
+  g.beginPath();g.moveTo(X(x),Y(0));g.lineTo(X(x),Y(h));g.stroke();
+  const hh=.9*u,sg=h>=0?1:-1;g.beginPath();g.moveTo(X(x),Y(h));g.lineTo(X(x)-.45*u,Y(h)+sg*hh);g.lineTo(X(x)+.45*u,Y(h)+sg*hh);g.closePath();g.fill();
+  if(txt)label(P,txt,X(x)+.7*u,Y(h)+.9*u,color);
+}
+function specBars(P,arr,x0,dx,fmax,color,w){ // arr[k] en f=x0+k·dx (solo hasta fmax)
+  const {g,X,Y,k,pl,W,pr}=P;g.strokeStyle=color;g.lineWidth=w*k;g.beginPath();
+  const cols=Math.floor(W-pl-pr),last=Math.min(arr.length-1,Math.floor((fmax-x0)/dx));
+  for(let c=0;c<cols;c++){
+    const fa=P.inv(pl+c),fb=P.inv(pl+c+1);let ia=Math.max(0,Math.floor((fa-x0)/dx)),ib=Math.min(last,Math.floor((fb-x0)/dx));if(ib<ia)ib=ia;if(ia>last)break;
+    let m=0;for(let i=ia;i<=ib;i++)if(arr[i]>m)m=arr[i];
+    g.moveTo(pl+c+.5,Y(0));g.lineTo(pl+c+.5,Y(m));
+  }
+  g.stroke();
+}
+
+/* ---------- utilidades del laboratorio ---------- */
+function tk(arr,suf,d){return arr.map((v,i)=>[v,MINUS(fm(v,d==null?2:d))+(suf&&i===arr.length-1?suf:'')]);}
+function rng(a,b,s){const r=[];for(let v=a;v<=b+1e-9;v+=s)r.push(+v.toFixed(6));return r;}
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function gauss(r){let u=0,v=0;while(!u)u=r();v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(TAU*v);}
+function fft(re,im,inv){
+  const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t;}}
+  for(let len=2;len<=n;len<<=1){const ang=(inv?2:-2)*PI/len,wr=Math.cos(ang),wi=Math.sin(ang);
+    for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<len/2;j++){const a=i+j,b=a+len/2,xr=re[b]*cr-im[b]*ci,xi=re[b]*ci+im[b]*cr;re[b]=re[a]-xr;im[b]=im[a]-xi;re[a]+=xr;im[a]+=xi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t;}}}
+  if(inv)for(let i=0;i<n;i++){re[i]/=n;im[i]/=n;}
+}
+const arrF=(arr,t0,dt)=>t=>{const i=Math.round((t-t0)/dt);return i>=0&&i<arr.length?arr[i]:0;};
+function fillCurve(P,f,x0,x1,n,color,alpha){
+  const {g,X,Y}=P;clipBox(P);g.beginPath();g.moveTo(X(x0),Y(0));
+  for(let i=0;i<=n;i++){const t=x0+(x1-x0)*i/n;g.lineTo(X(t),Y(f(t)));}
+  g.lineTo(X(x1),Y(0));g.closePath();g.globalAlpha=alpha;g.fillStyle=color;g.fill();g.globalAlpha=1;g.restore();
+}
+function vline(P,x,color,dash){const {g,X,top,bot,k}=P;g.save();if(dash)g.setLineDash([6*k,5*k]);g.strokeStyle=color;g.lineWidth=1.6*k;g.beginPath();g.moveTo(X(x),top);g.lineTo(X(x),bot);g.stroke();g.restore();}
+function dots(P,pts,color){const {g,X,Y,u}=P;g.fillStyle=color;pts.forEach(([x,y])=>{g.beginPath();g.arc(X(x),Y(y),.32*u,0,TAU);g.fill();});}
+const hz=v=>v>=1000?fm(v/1000,2)+' kHz':fm(v,0)+' Hz';
+
+
+/* ---------- DTFT / DFT ---------- */
+const z0=v=>Math.abs(v)<1e-9?0:v;
+function dtft(xs,fh){let re=0,im=0;for(let n=0;n<xs.length;n++){const a=-TAU*fh*n;re+=xs[n]*Math.cos(a);im+=xs[n]*Math.sin(a);}return [re,im];}
+const mag=c=>Math.hypot(c[0],c[1]);
+function dft(xs,N){const out=[];for(let k=0;k<N;k++){let re=0,im=0;for(let n=0;n<Math.min(N,xs.length);n++){const a=-TAU*k*n/N;re+=xs[n]*Math.cos(a);im+=xs[n]*Math.sin(a);}out.push([re,im]);}return out;}
+function arrowXY(P,x0,y0,x1,y1,color,w){
+  const {g,X,Y,k,u}=P;const ax=X(x0),ay=Y(y0),bx=X(x1),by=Y(y1),L=Math.hypot(bx-ax,by-ay);if(L<1)return;
+  g.strokeStyle=color;g.fillStyle=color;g.lineWidth=w*k;g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke();
+  const hl=Math.min(.9*u,L*.45),ux=(bx-ax)/L,uy=(by-ay)/L;
+  g.beginPath();g.moveTo(bx,by);g.lineTo(bx-hl*ux-.45*hl*uy,by-hl*uy+.45*hl*ux);g.lineTo(bx-hl*ux+.45*hl*uy,by-hl*uy-.45*hl*ux);g.closePath();g.fill();
+}
+function band(P,a,b,color,alpha){const {g,X,top,bot}=P;g.save();g.globalAlpha=alpha;g.fillStyle=color;g.fillRect(X(a),top,X(b)-X(a),bot-top);g.restore();}
+const fhT=(a,b,s)=>tk(rng(a,b,s),'',2);
+const xP4=[1,1,1,1],xE8=Array.from({length:30},(_,n)=>Math.pow(.8,n));
+const sil=(N,SRa)=>{const y=new Float32Array(SRa);for(let i=0;i<SRa;i++)y[i]=.5*Math.cos(TAU*1000*i/SRa);fade(y,20,SRa);return y;};
+
+/* ====================== PARTE 0 ====================== */
+function up0(){
+  const P=plotFrame($('c0'),-0.5,32.5,-1.3,1.3,tk(rng(0,32,4),' n',0),[[-1,'−1'],[0,'0'],[1,'1']]);
+  curve(P,t=>Math.cos(TAU*t/8),-0.5,32.5,800,css('--ghost'),1.4);
+  stems(P,rng(0,32,1).map(n=>[n,Math.cos(TAU*n/8)]),css('--mu'),2,true);
+}
+$('a0').addEventListener('click',()=>playBuf(sil(16,8000),8000));
+
+/* ====================== PARTE 1 ====================== */
+let x1='p4';seg('sg1',v=>{x1=v;up1();});
+function up1(){
+  const fh=+$('fh1').value,xs=x1==='p4'?xP4:xE8;$('ofh1').textContent=MINUS(fm(fh,3));
+  const X=dtft(xs,fh),X1=dtft(xs,fh+1);
+  $('r1m').textContent=fm(mag(X),3);$('r1p').textContent=mag(X)<1e-9?'— (X = 0)':MINUS(fm(Math.atan2(X[1],X[0])*180/PI,0))+'°';$('r1q').textContent=fm(mag(X1),3);
+  let P=plotFrame($('c1a'),-2.5,5.5,-2.6,2.6,tk(rng(-2,5,1),' Re',0),[[-2,'−2 Im'],[0,'0'],[2,'2']]);
+  {const {g,X:XX,Y,k}=P;g.save();g.strokeStyle=css('--line');g.lineWidth=1.5*k;g.beginPath();g.moveTo(XX(0),P.top);g.lineTo(XX(0),P.bot);g.stroke();g.restore();}
+  clipBox(P);let cx=0,cy=0;const cols=[css('--mu'),css('--an')];
+  xs.forEach((v,n)=>{const a=-TAU*fh*n,nx=cx+v*Math.cos(a),ny=cy+v*Math.sin(a);arrowXY(P,cx,cy,nx,ny,cols[n%2],2.2);cx=nx;cy=ny;});
+  arrowXY(P,0,0,X[0],X[1],css('--di'),3.6);P.g.restore();
+  label(P,'X(f̂) = '+MINUS(fm(z0(Math.round(X[0]*100)/100),2))+(X[1]<-.005?' − j':' + j')+fm(Math.abs(Math.round(X[1]*100)/100),2),P.pl+.5*P.u,P.top+1.1*P.u,css('--di'));
+  const ym=x1==='p4'?4.6:5.6;
+  P=plotFrame($('c1b'),-1.5,1.5,0,ym,fhT(-1.5,1.5,.5),[[0,'0'],[x1==='p4'?4:5,x1==='p4'?'4':'5']]);
+  band(P,-.5,.5,css('--ok'),.1);vline(P,-.5,css('--soft'),true);vline(P,.5,css('--soft'),true);
+  curve(P,f=>mag(dtft(xs,f)),-1.5,1.5,900,css('--gra'),2.4);
+  dots(P,[[fh,mag(X)]],css('--di'));
+  label(P,'zona verde: de −½ a ½ (un periodo)',P.pl+.5*P.u,P.top+1.1*P.u,css('--soft'));
+}
+$('fh1').addEventListener('input',up1);
+let run1=false;
+function tick1(){if(!run1)return;let v=+$('fh1').value+.004;if(v>1.5)v=-1.5;$('fh1').value=v;up1();requestAnimationFrame(tick1);}
+$('sw1').addEventListener('click',()=>{run1=!run1;$('sw1').setAttribute('aria-pressed',String(run1));$('sw1').textContent=run1?'■ Parar':'▶ Barrer f̂';if(run1)tick1();});
+
+/* ====================== PARTE 2 ====================== */
+let x2='pul';seg('sg2',v=>{x2=v;$('fL2').hidden=v!=='pul';$('fa2').hidden=v==='pul';up2();});
+function up2(){
+  const L=+$('L2').value,a=+$('a2').value;$('oL2').textContent=String(L);$('oa2').textContent=MINUS(fm(a,2));
+  let xs,form,ym,X0,Xh,txt;
+  if(x2==='pul'){xs=Array(L).fill(1);form=f=>Math.abs(Math.sin(PI*f))<1e-9?L:Math.abs(Math.sin(PI*f*L)/Math.sin(PI*f));ym=L;X0=L;Xh=Math.abs(Math.sin(PI*L/2));txt='|sen(πf̂L)/sen(πf̂)|';}
+  else{xs=Array.from({length:80},(_,n)=>Math.pow(a,n));form=f=>1/Math.hypot(1-a*Math.cos(TAU*f),a*Math.sin(TAU*f));ym=1/(1-Math.abs(a));X0=1/(1-a);Xh=1/(1+a);txt='1/|1 − a·e^(−j2πf̂)|';}
+  $('r2a').textContent=fm(X0,3);$('r2b').textContent=fm(Xh,3);$('r2c').textContent=txt;
+  let P=plotFrame($('c2a'),-2.5,15.5,-1.2,1.2,tk(rng(0,15,5),' n',0),[[-1,'−1'],[0,'0'],[1,'1']]);
+  stems(P,rng(-2,15,1).map(n=>[n,n>=0&&n<xs.length?xs[n]:0]),css('--mu'),2.2,true);
+  P=plotFrame($('c2b'),-1,1,0,ym*1.15,fhT(-1,1,.5),[[0,'0'],[ym,fm(ym,1)]]);
+  band(P,-.5,.5,css('--ok'),.1);
+  curve(P,f=>mag(dtft(xs,f)),-1,1,700,css('--gra'),2.4);
+  dots(P,rng(-1,1,.05).map(f=>[f,form(f)]),css('--ink'));
+}
+['L2','a2'].forEach(i=>$(i).addEventListener('input',up2));
+
+/* ====================== PARTE 3 ====================== */
+function up3(){
+  const fs=+$('fs3').value,B=1;$('ofs3').textContent=fm(fs,1)+' kHz';
+  $('r3b').textContent='f̂ = B/fₛ = '+fm(B/fs,3);$('r3c').textContent='fₛ = '+fm(fs,1)+' kHz → 1';
+  const tr=(f,b)=>Math.max(0,1-Math.abs(f)/b);
+  let P=plotFrame($('c3a'),-12,12,0,1.3,tk(rng(-12,12,4),' kHz',0),[[0,'0'],[1,'1']]);
+  for(let k=-9;k<=9;k++)curve(P,f=>tr(f-k*fs,B),-12,12,1500,css(k===0?'--gra':'--mu'),k===0?2.6:1.6);
+  vline(P,-fs/2,css('--soft'),true);vline(P,fs/2,css('--soft'),true);label(P,'±fₛ/2',P.X(fs/2)+.4*P.u,P.top+1.1*P.u,css('--soft'));
+  P=plotFrame($('c3b'),-2,2,0,1.3,fhT(-2,2,.5),[[0,'0'],[1,'1']]);
+  for(let k=-3;k<=3;k++)curve(P,f=>tr(f-k,B/fs),-2,2,1500,css(k===0?'--gra':'--mu'),k===0?2.6:1.6);
+  vline(P,-.5,css('--soft'),true);vline(P,.5,css('--soft'),true);label(P,'±½',P.X(.5)+.4*P.u,P.top+1.1*P.u,css('--soft'));
+}
+$('fs3').addEventListener('input',up3);
+
+/* ====================== PARTE 4 ====================== */
+let fs4=8;seg('sg4',v=>{fs4=+v;up4();});
+function up4(){
+  const f0=1/fs4,inside=[];
+  const items=[];for(let k=-3;k<=3;k++)[-1,1].forEach(s=>{const p=s*f0+k;if(p<-1.5||p>1.5)return;const inb=p>-.5+1e-9&&p<.5-1e-9;if(inb)inside.push(p);items.push([p,k===0?'--gra':(inb?'--an':'--mu')]);});
+  const ins=[...new Set(inside.map(p=>Math.abs(p).toFixed(4)))].map(Number);
+  $('r4a').textContent=fm(f0,3);$('r4b').textContent=ins.map(p=>'±'+fm(p,3)).join(', ');
+  const alias=f0>.5;$('r4c').textContent=alias?'Sí: el tono parece de '+fm(Math.abs(f0-Math.round(f0))*fs4,2)+' kHz':'No';
+  let P=plotFrame($('c4a'),-.5,15.5,-1.3,1.3,tk(rng(0,15,5),' n',0),[[-1,'−1'],[0,'0'],[1,'1']]);
+  curve(P,t=>Math.cos(TAU*f0*t),-.5,15.5,1200,css('--ghost'),1.6);
+  if(alias)curve(P,t=>Math.cos(TAU*(f0-Math.round(f0))*t),-.5,15.5,600,css('--an'),1.6);
+  stems(P,rng(0,15,1).map(n=>[n,Math.cos(TAU*f0*n)]),css('--mu'),2.2,true);
+  P=plotFrame($('c4b'),-1.5,1.5,0,.7,fhT(-1.5,1.5,.5),[[0,'0'],[.5,'½']]);
+  band(P,-.5,.5,css('--ok'),.1);
+  items.filter(i=>i[1]!=='--gra').concat(items.filter(i=>i[1]==='--gra')).forEach(([p,c])=>arrow(P,p,.5,css(c)));
+}
+
+/* ====================== PARTE 5 ====================== */
+function up5(){
+  const N=+$('N5').value;$('oN5').textContent=String(N);
+  $('r5a').textContent=fm(1/N,4);$('r5b').textContent=hz(8000/N);
+  const X=dft(xP4,N);$('r5c').textContent=fm(mag(X[0]),2);
+  let P=plotFrame($('c5a'),-.5,64.5,-.2,1.3,tk(rng(0,64,8),' n',0),[[0,'0'],[1,'1']]);
+  stems(P,rng(0,N-1,1).map(n=>[n,n<4?1:0.02,n<4?css('--mu'):css('--ghost')]),css('--mu'),2,true);
+  P=plotFrame($('c5b'),-.02,1.02,0,4.7,fhT(0,1,.25),[[0,'0'],[4,'4']]);
+  curve(P,f=>mag(dtft(xP4,f)),0,1,800,css('--ghost'),3);
+  stems(P,X.map((c,k)=>[k/N,mag(c)]),css('--gra'),2,true);
+}
+$('N5').addEventListener('input',up5);
+
+/* ====================== PARTE 6 ====================== */
+const X6=dft(xE8.slice(0,16),16);let v6='01',s6=0,an6=null;
+seg('sg6',v=>{v6=v;const tgt=v==='c'?1:0,from=s6,t0=performance.now();cancelAnimationFrame(an6);
+  const st=now=>{const q=Math.min(1,(now-t0)/700);s6=from+(tgt-from)*(q<.5?2*q*q:1-2*(1-q)*(1-q));up6();if(q<1)an6=requestAnimationFrame(st);};an6=requestAnimationFrame(st);});
+function up6(){
+  const k=+$('k6').value,N=16;$('ok6').textContent=String(k);
+  const pos=kk=>kk/N-(kk>=N/2?s6:0),col=kk=>kk===N/2?css('--di'):kk>N/2?css('--mu'):css('--an');
+  const P=plotFrame($('c6'),-.6,1.05,0,5.6,fhT(-.5,1,.25),[[0,'0'],[5,'5']]);
+  curve(P,f=>mag(dtft(xE8,f)),-.6,1.05,900,css('--ghost'),2.6);
+  for(let kk=0;kk<N;kk++)stems(P,[[pos(kk),mag(X6[kk])]],col(kk),2.4,true);
+  {const {g,X,Y,u}=P;g.strokeStyle=css('--ink');g.lineWidth=2*P.k;g.beginPath();g.arc(X(pos(k)),Y(mag(X6[k])),.8*u,0,TAU);g.stroke();label(P,'k = '+k,X(pos(k))+u,Y(mag(X6[k]))-u,css('--ink'));}
+  let t;
+  if(k<N/2)t='k = '+k+'  →  f̂ = '+k+'/16 = '+fm(k/16,4)+'  →  con fₛ = 8 kHz, f = '+hz(k*500);
+  else if(k===N/2)t='k = 8  →  f̂ = ½ (igual que −½)  →  f = ±4 kHz, la frecuencia de Nyquist';
+  else t='k = '+k+'  →  f̂ = '+k+'/16 = '+fm(k/16,4)+'  ≡  '+fm(k/16,4)+' − 1 = '+MINUS(fm(k/16-1,4))+'  →  f = '+MINUS('-'+hz((16-k)*500))+' (negativa)';
+  $('r6').textContent=t;
+}
+$('k6').addEventListener('input',up6);
+
+/* ====================== PARTE 7 ====================== */
+let N7=16;seg('sg7',v=>{N7=+v;up7();});
+function up7(){
+  const N=N7,xs=Array.from({length:N},(_,n)=>Math.cos(TAU*n/8)),X=dft(xs,N);
+  $('r7a').textContent=hz(8000/N);$('r7b').textContent=(N/8)+' y '+(N-N/8);$('r7c').textContent=fm(mag(X[N/8]),2)+' = N/2';$('r7d').textContent='+1 kHz y −1 kHz';
+  let P=plotFrame($('c7a'),-.5,N-.5,-1.3,1.3,tk(rng(0,N,N/4),' n',0),[[-1,'−1'],[0,'0'],[1,'1']]);
+  curve(P,t=>Math.cos(TAU*t/8),-.5,N-.5,800,css('--ghost'),1.4);stems(P,xs.map((v,n)=>[n,v]),css('--mu'),2,true);
+  P=plotFrame($('c7b'),-.5,N-.5,0,N/2*1.2,tk(rng(0,N,N/4),' k',0),[[0,'0'],[N/2,String(N/2)]]);
+  stems(P,X.map((c,k)=>[k,mag(c)<1e-9?0:mag(c),k===N/2?css('--di'):k>N/2?css('--mu'):css('--an')]),css('--an'),2.4,true);
+  label(P,'azul: positivas · naranja: negativas',P.pl+.5*P.u,P.top+1.1*P.u,css('--soft'));
+}
+$('a7').addEventListener('click',()=>playBuf(sil(16,8000),8000));
+
+/* ====================== PARTE 8 ====================== */
+const X8s=[1,3,2,0,-1,0,2,1],X8=dft(X8s,8);
+function up8(){
+  const m=+$('m8').value,N=8,inc=[0];for(let j=1;j<=m;j++){inc.push(j);if(N-j!==j)inc.push(N-j);}
+  $('om8').textContent=m===0?'k = 0':'hasta k = ±'+m;
+  const part=t=>{let s=0;inc.forEach(k=>{const kk=k>N/2?k-N:k,a=TAU*kk*t/N;s+=X8[k][0]*Math.cos(a)-X8[k][1]*Math.sin(a);});return s/N;};
+  let err=0;X8s.forEach((v,n)=>err=Math.max(err,Math.abs(v-part(n))));
+  $('r8a').textContent=err<1e-9?'0':fm(err,3);$('r8b').textContent='k = '+inc.sort((a,b)=>a-b).join(', ');
+  let P=plotFrame($('c8a'),-.5,7.5,-1.6,3.6,tk(rng(0,7,1),' n',0),[[-1,'−1'],[0,'0'],[1,'1'],[2,'2'],[3,'3']]);
+  stems(P,X8s.map((v,n)=>[n,v]),css('--ghost'),5,true);
+  curve(P,part,-.5,7.5,600,css('--an'),1.2);stems(P,X8s.map((v,n)=>[n,part(n)]),css('--an'),2.2,true);
+  P=plotFrame($('c8b'),-.5,7.5,0,9.5,tk(rng(0,7,1),' k',0),[[0,'0'],[4,'4'],[8,'8']]);
+  stems(P,X8.map((c,k)=>[k,mag(c),inc.includes(k)?css('--gra'):css('--ghost')]),css('--gra'),2.6,true);
+}
+$('m8').addEventListener('input',up8);
+
+/* ====================== PARTE 9: juego ====================== */
+const QS=[
+ {q:'¿Qué periodo tiene la DTFT X(f̂)?',fig:null,o:['1','fₛ','½','No es periódica'],ok:0,ex:'e^(−j2π(f̂+1)n) = e^(−j2πf̂n) porque n es entero: X(f̂ + 1) = X(f̂).'},
+ {q:'Un tono de 2 kHz se muestrea a fₛ = 8 kHz. ¿En qué f̂ está su delta positiva?',fig:null,o:['2','0,25','0,5','4'],ok:1,ex:'f̂ = f/fₛ = 2/8 = 0,25 ciclos por muestra: un periodo cada 4 muestras.'},
+ {q:'¿A qué frecuencia en Hz corresponde f̂ = ½?',fig:null,o:['fₛ','2fₛ','½ Hz','fₛ/2'],ok:3,ex:'f = f̂·fₛ = fₛ/2: la frecuencia de Nyquist, la más alta que se puede representar.'},
+ {q:'DFT con N = 16. ¿Qué frecuencia representa k = 12?',
+  fig:c=>{const P=plotFrame(c,-.5,15.5,0,1.2,tk(rng(0,15,3),' k',0),[[0,'0']]);stems(P,rng(0,15,1).map(k=>[k,.3,k===12?css('--mu'):css('--ghost')]),css('--ghost'),2,true);},
+  o:['f̂ = 0,75, muy alta','f̂ = −0,25, negativa','f̂ = 12','f̂ = 0,25'],ok:1,ex:'k ≥ N/2 son frecuencias negativas: f̂ = 12/16 − 1 = −0,25.'},
+ {q:'Con fₛ = 8 kHz y N = 32, ¿cada cuánto hay un punto de la DFT en hercios?',fig:null,o:['32 Hz','125 Hz','250 Hz','8 kHz'],ok:2,ex:'Δf = fₛ/N = 8000/32 = 250 Hz.'},
+ {q:'¿A qué es igual X[0]?',fig:null,o:['A la suma de todos los x[n]','x[0]','A 0','A N'],ok:0,ex:'Con k = 0 todas las exponenciales valen 1: X[0] = Σ x[n].'},
+ {q:'x[n] = (−1)ⁿ. ¿Dónde está su espectro?',
+  fig:c=>{const P=plotFrame(c,-.5,11.5,-1.3,1.3,tk(rng(0,11,1),' n',0),[[-1,'−1'],[0,'0'],[1,'1']]);stems(P,rng(0,11,1).map(n=>[n,n%2?-1:1]),css('--mu'),2.2,true);},
+  o:['En f̂ = 0','En f̂ = ¼','En f̂ = ±½','Repartido por todas'],ok:2,ex:'(−1)ⁿ = cos(πn) = cos(2π·½·n): la oscilación más rápida posible, f̂ = ½.'},
+ {q:'¿Qué es la DFT respecto a la DTFT?',fig:null,o:['Una aproximación con error','Sus muestras en f̂ = k/N','Su derivada','Otra transformada sin relación'],ok:1,ex:'X[k] = X(f̂) en f̂ = k/N (para una señal de longitud ≤ N): N puntos de la curva.'}
+];
+let gi=0,gScore=0,gDone=false;
+function gFig(){if(gi>=QS.length)return;const it=QS[gi],c=$('gcan');if(!it.fig){c.hidden=true;return;}c.hidden=false;it.fig(c);}
+function gShow(){
+  const it=QS[gi];gDone=false;
+  $('gprog').textContent='Pregunta '+(gi+1)+' de '+QS.length;$('gscore').textContent='Aciertos: '+gScore;$('gbar').style.width=(gi/QS.length*100)+'%';
+  $('gq').innerHTML='<p></p>';$('gq').firstChild.textContent=it.q;gFig();
+  const box=$('gans');box.innerHTML='';
+  it.o.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.addEventListener('click',()=>gAns(i));box.appendChild(b);});
+  $('gfb').hidden=true;$('gex').hidden=true;$('gnext').hidden=true;
+}
+function gAns(i){
+  if(gDone)return;gDone=true;const it=QS[gi],ok=i===it.ok;if(ok)gScore++;
+  [...$('gans').children].forEach((b,j)=>{b.disabled=true;if(j===it.ok)b.classList.add('right');else if(j===i)b.classList.add('wrong');});
+  $('gfb').hidden=false;$('gfb').className='fb '+(ok?'ok':'no');$('gfb').textContent=ok?'Correcto.':'No exactamente.';
+  $('gex').hidden=false;$('gex').textContent=it.ex;$('gscore').textContent='Aciertos: '+gScore;
+  $('gnext').hidden=false;$('gnext').textContent=gi===QS.length-1?'Ver resultado':'Siguiente';
+}
+$('gnext').addEventListener('click',()=>{
+  if(gi>=QS.length){gi=0;gScore=0;gShow();return;}
+  gi++;if(gi<QS.length){gShow();return;}
+  $('gbar').style.width='100%';$('gcan').hidden=true;$('gans').innerHTML='';$('gfb').hidden=true;$('gex').hidden=true;
+  const n=gScore,tot=QS.length;
+  $('gq').innerHTML='<p></p>';$('gq').firstChild.textContent='Has acertado '+n+' de '+tot+'. '+(n===tot?'El La dice: ¡hablas el idioma de las listas!':n>=6?'El La dice: casi perfecto; repasa las explicaciones de las que has fallado.':'El La dice: vuelve a las partes 1, 5 y 6 y prueba otra vez.');
+  $('gnext').textContent='Volver a empezar';gi=QS.length;$('gnext').hidden=false;
+});
+
+/* ====================== PARTE 10 ====================== */
+function up10(){
+  const c=$('c10'),g=c.getContext('2d'),W=c.width,H=c.height,G=geom(c),u=G.u;g.clearRect(0,0,W,H);
+  const x0=.12*W,x1=.88*W,yb=.72*H;
+  g.lineWidth=2.4*G.k;g.strokeStyle=css('--gra');g.beginPath();
+  for(let i=0;i<=600;i++){const q=i/600,x=x0+(x1-x0)*q,arc=Math.sin(PI*q)*.42*H,y=yb-arc+Math.sin(TAU*q*9)*.06*H*Math.sin(PI*q);i?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();
+  [[x0,'Sevilla'],[x1,'Kioto']].forEach(([x,t])=>{g.fillStyle=css('--mu');g.beginPath();g.arc(x,yb,.6*u,0,TAU);g.fill();g.fillStyle=css('--ink');g.font='600 '+(1.3*u)+'px '+MONO;g.textAlign='center';g.fillText(t,x,yb+2.2*u);});
+  g.fillStyle=css('--soft');g.font=(1.1*u)+'px '+MONO;g.textAlign='center';g.fillText('unidas por las señales',W/2,yb+2.2*u);
+}
+
+/* ====================== arranque ====================== */
+function redrawAll(){up0();up1();up2();up3();up4();up5();up6();up7();up8();gFig();up10();}
+gShow();redrawAll();
+new MutationObserver(redrawAll).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redrawAll);}catch(e){}
+window.addEventListener('resize',()=>{clearTimeout(window.__rz);window.__rz=setTimeout(redrawAll,150);});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(redrawAll);
+})();
+
+</script>
+</body></html>
