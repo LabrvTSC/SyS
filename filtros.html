@@ -1,0 +1,849 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light}body{margin:0;font:14px sans-serif}[hidden]{display:none!important}</style><title>Filtros y respuesta en frecuencia</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Concepto: una sola página-guion en 9 partes. Cada tipo de señal tiene su color Y su forma de trazo (línea, escalera, palitos, palitos con niveles), para no depender solo del color. */
+:root{
+  --bg:#EEF0F3; --panel:#FFFFFF; --ink:#14213D; --soft:#4A5568; --muted:#6B7587; --line:#D9DDE4; --scope:#F7F8FA;
+  --an:#2a78d6;  /* analógica */
+  --mu:#d9591f;  /* muestreada */
+  --cu:#0e8a78;  /* cuantizada */
+  --di:#6a3fb5;  /* digital */
+  --ghost:#B8C2D0; --grid:#E3E7EE; --ok:#1c7c4a; --ok-bg:#E4F4EA; --bad:#b3341f; --bad-bg:#FDEEE7; --tip-bg:#EAF1FB;
+  --sans:'IBM Plex Sans','Segoe UI',Arial,sans-serif; --mono:'IBM Plex Mono','Courier New',monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1422; --panel:#161F31; --ink:#E7EBF3; --soft:#B3BCCB; --muted:#8F9BAF; --line:#2A3650; --scope:#0F1728;
+    --an:#5b9df0; --mu:#f08a57; --cu:#3fc4ad; --di:#a58be8;
+    --ghost:#44526B; --grid:#1E2A42; --ok:#5fcf93; --ok-bg:#12301f; --bad:#f28a76; --bad-bg:#3A2418; --tip-bg:#13233b; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1422; --panel:#161F31; --ink:#E7EBF3; --soft:#B3BCCB; --muted:#8F9BAF; --line:#2A3650; --scope:#0F1728;
+  --an:#5b9df0; --mu:#f08a57; --cu:#3fc4ad; --di:#a58be8;
+  --ghost:#44526B; --grid:#1E2A42; --ok:#5fcf93; --ok-bg:#12301f; --bad:#f28a76; --bad-bg:#3A2418; --tip-bg:#13233b; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg); color:var(--ink); font-family:var(--sans); font-size:16px; line-height:1.55; margin:0;
+  padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px)); padding-block:0}
+.wrap{max-width:1180px; margin:0 auto; padding-block:28px 56px; display:flex; flex-direction:column; gap:26px}
+header{display:flex; flex-direction:column; gap:8px}
+.eyebrow{font-family:var(--mono); font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--an)}
+h1{font-size:clamp(28px,4.4vw,42px); font-weight:600; margin:0; text-wrap:balance; line-height:1.12}
+header p{margin:0; color:var(--soft); max-width:68ch}
+nav.toc{display:flex; flex-wrap:wrap; gap:8px}
+nav.toc a{font:500 14px var(--sans); color:var(--ink); text-decoration:none; padding:6px 12px; border:1px solid var(--line); border-radius:999px; background:var(--panel)}
+nav.toc a:hover{border-color:var(--an)}
+nav.toc a:focus-visible{outline:3px solid var(--an); outline-offset:2px}
+section.lab{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:24px; display:flex; flex-direction:column; gap:20px; scroll-margin-top:12px}
+.parte{font-family:var(--mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted)}
+h2{font-size:24px; margin:2px 0 6px; font-weight:600; text-wrap:balance; line-height:1.2}
+h3{font-size:16px; margin:0; font-weight:600}
+.lead{margin:0; color:var(--soft); max-width:72ch}
+.lead b, .note b{color:var(--ink); font-weight:600}
+.note{margin:0; font-size:14px; color:var(--soft); max-width:80ch}
+code,.m{font-family:var(--mono); font-size:.94em}
+/* tarjetas de motivación */
+.why{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px}
+.why div{background:var(--scope); border:1px solid var(--line); border-radius:8px; padding:14px 16px; min-width:0}
+.why p{margin:4px 0 0; font-size:14px; color:var(--soft)}
+/* controles */
+.ctrlbar{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:16px 24px; align-items:start}
+.field{display:flex; flex-direction:column; gap:6px; min-width:0}
+.field label,.field .lbl{font-size:13px; font-weight:500; color:var(--soft); display:flex; justify-content:space-between; gap:8px}
+.field output{font-family:var(--mono); color:var(--ink); font-variant-numeric:tabular-nums}
+input[type=range]{width:100%; accent-color:var(--an)}
+.seg{display:flex; flex-wrap:wrap; gap:6px}
+.seg button{font:500 14px var(--sans); padding:7px 12px; border-radius:6px; border:1px solid var(--line); background:var(--scope); color:var(--ink); cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink); color:var(--panel); border-color:var(--ink)}
+button.btn{font:600 14px var(--sans); padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--ink); cursor:pointer}
+button.btn.primary{background:var(--an); color:#fff; border-color:var(--an)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--an); outline-offset:2px}
+.readout{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px}
+.readout div{background:var(--scope); border:1px solid var(--line); border-radius:6px; padding:8px 10px; display:flex; flex-direction:column; min-width:0}
+.readout span{font-size:12px; color:var(--muted)}
+.readout b{font-family:var(--mono); font-weight:500; font-size:17px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere}
+/* cuatro señales */
+.colh{display:grid; grid-template-columns:1fr 1fr; gap:16px; font-family:var(--mono); font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:-8px}
+.four{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+.pn{display:flex; flex-direction:column; gap:8px; min-width:0}
+.pn .hd{display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap}
+.pn .nm{display:flex; align-items:center; gap:8px; font-weight:600}
+.pn .sw{width:22px; height:4px; border-radius:2px; display:inline-block}
+.chips{display:flex; gap:6px; flex-wrap:wrap}
+.chip{font-size:12px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--soft); background:var(--scope); white-space:nowrap}
+canvas{width:100%; height:auto; background:var(--scope); border:1px solid var(--line); border-radius:6px; display:block; max-width:100%}
+.pn .lis{align-self:flex-start}
+/* predicciones y retos */
+.predict{background:var(--tip-bg); border:1px solid var(--line); border-radius:8px; padding:16px; display:flex; flex-direction:column; gap:10px}
+.predict .tag{font-family:var(--mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--an)}
+.predict .pq{margin:0; font-weight:500}
+.opts{display:flex; flex-direction:column; gap:6px}
+.opts label{display:flex; gap:10px; align-items:flex-start; font-size:15px; cursor:pointer; padding:6px 8px; border-radius:6px; border:1px solid transparent}
+.opts label:hover{border-color:var(--line)}
+.opts input{margin-top:4px; width:16px; height:16px; accent-color:var(--an); flex:none}
+.opts label.right{background:var(--ok-bg); border-color:var(--ok)}
+.opts label.wrong{background:var(--bad-bg); border-color:var(--bad)}
+.fb{margin:0; font-weight:600; font-size:15px}
+.fb.ok{color:var(--ok)} .fb.no{color:var(--bad)}
+.expl{margin:0; font-size:14px; color:var(--soft); max-width:80ch}
+.predict .row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+/* tabla de muestras */
+.tbl{overflow-x:auto; border:1px solid var(--line); border-radius:6px}
+table.v{border-collapse:collapse; font-family:var(--mono); font-size:13px; font-variant-numeric:tabular-nums; width:100%}
+table.v th,table.v td{padding:5px 9px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap}
+table.v th{color:var(--muted); font-weight:500; text-align:left}
+table.v tr:last-child td,table.v tr:last-child th{border-bottom:none}
+table.v td.sel,table.v th.sel{background:var(--tip-bg); color:var(--mu); font-weight:500}
+.eq{font-family:var(--mono); font-size:15px; background:var(--scope); border:1px solid var(--line); border-radius:6px; padding:8px 12px; overflow-wrap:anywhere}
+/* operaciones */
+.two{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+.legend{display:flex; gap:14px; flex-wrap:wrap; font-size:13px; color:var(--soft)}
+.legend i{display:inline-block; width:18px; height:3px; vertical-align:middle; margin-right:5px; border-radius:2px}
+/* imagen */
+.imgrow{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr); gap:16px; align-items:start}
+.imgrow figure{margin:0; display:flex; flex-direction:column; gap:6px; min-width:0}
+.imgrow figcaption{font-size:13px; color:var(--soft)}
+.imgrow canvas{image-rendering:pixelated; aspect-ratio:1; touch-action:none}
+#idig{cursor:crosshair}
+.mat{display:grid; gap:2px; font-family:var(--mono); font-size:12px; font-variant-numeric:tabular-nums}
+.mat div{display:flex; align-items:center; justify-content:center; height:30px; border-radius:3px; min-width:0}
+.mat .ix{color:var(--muted); font-size:11px}
+.mat .c{outline:2px solid var(--mu); outline-offset:-2px}
+/* juego */
+.game{display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:20px; align-items:start}
+.q-card{background:var(--scope); border:1px solid var(--line); border-radius:8px; padding:16px; min-height:120px; display:flex; flex-direction:column; justify-content:center}
+.q-card p{margin:0; font-size:17px}
+.answers{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.answers button{font:600 15px var(--sans); padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; text-align:left; display:flex; align-items:center; gap:8px}
+.answers button:disabled{cursor:default; opacity:.9}
+.answers button .sw{width:14px; height:14px; border-radius:50%; flex:none}
+.answers button.right{background:var(--ok-bg); border-color:var(--ok)}
+.answers button.wrong{background:var(--bad-bg); border-color:var(--bad)}
+.prog{font-family:var(--mono); font-size:13px; color:var(--muted); display:flex; justify-content:space-between; gap:8px}
+.bar{height:6px; background:var(--line); border-radius:3px; overflow:hidden}
+.bar i{display:block; height:100%; background:var(--an); width:0; transition:width .25s}
+/* adelanto */
+.teaser{border:1px dashed var(--muted); border-radius:10px; padding:16px; display:flex; flex-direction:column; gap:14px}
+.teaser .tg{font-family:var(--mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--mu)}
+.teaser h3{font-size:18px}
+footer{font-size:13px; color:var(--muted)}
+@media (max-width:860px){
+  .four,.two,.game,.imgrow{grid-template-columns:1fr}
+  .colh{display:none}
+  .answers{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){ *{transition:none!important} }
+:root{ --la-fill:#FFE8A3; --la-line:#14213D; --la-wave:#d9591f; }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --la-fill:#F2D27A; --la-line:#0E1422; --la-wave:#f08a57; } }
+:root[data-theme="dark"]{ --la-fill:#F2D27A; --la-line:#0E1422; --la-wave:#f08a57; }
+/* mascota La */
+.la{display:flex; align-items:center; gap:12px; background:var(--scope); border:1px solid var(--line); border-left:4px solid var(--mu); border-radius:8px; padding:10px 14px}
+.la-av{width:44px; height:44px; flex:none}
+.la p{margin:0; font-size:15px; color:var(--soft)}
+.la p b{color:var(--ink)}
+/* deslizadores de armónicos */
+.hs{display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px 16px}
+.hs .field label{font-family:var(--mono); font-size:12px}
+.stopbtn{font:600 14px var(--sans); padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--ink); cursor:pointer}
+.legend .btn,.legend .stopbtn{margin-left:auto}
+.legend .btn+.stopbtn{margin-left:0}
+.pn canvas,.lab>canvas{touch-action:manipulation}
+.tbl{max-width:100%}
+.chain{display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px}
+.bx{border:2px solid var(--line); border-radius:8px; padding:10px 14px; background:var(--scope); font-family:var(--mono); font-size:15px; text-align:center}
+.bx.on{border-color:var(--mu); background:var(--tip-bg); color:var(--ink); font-weight:500}
+.bx.off{border-style:dashed; color:var(--muted); font-size:13px}
+.ar{font-size:20px; color:var(--muted)}
+.sub{display:none; flex-direction:column; gap:14px} .sub.on{display:flex}
+canvas.px{image-rendering:pixelated; aspect-ratio:1; max-width:100%}
+.imgs{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px}
+.imgs figure{margin:0; display:flex; flex-direction:column; gap:6px; min-width:0} .imgs figcaption{font-size:13px; color:var(--soft)}
+@media (max-width:860px){.imgs{grid-template-columns:1fr}}
+
+/* ---- navegación común entre laboratorios ---- */
+.labnav{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; padding:10px 0 4px; font:500 14px var(--sans); border-bottom:1px solid var(--line); margin-bottom:6px}
+.labnav a{color:var(--ink); text-decoration:none; padding:5px 10px; border:1px solid var(--line); border-radius:999px; background:var(--panel); white-space:nowrap}
+.labnav a:hover{border-color:var(--muted)}
+.labnav .where{font-family:var(--mono); font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+.labnav .pn2{display:flex; gap:8px}
+.nextlab{display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px 20px}
+.nextlab a{color:var(--ink); text-decoration:none; font:600 15px var(--sans)}
+.nextlab a.go{background:var(--an); color:#fff; padding:10px 16px; border-radius:8px}
+.nextlab a.go b{color:#fff}
+.nextlab span{color:var(--muted); font-size:14px}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="la" viewBox="0 0 48 48">
+    <path d="M24 17c-5-3 5-6 0-9s5-6 0-8" transform="translate(0 4)" fill="none" stroke="var(--la-wave)" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="24" cy="6" r="2.6" fill="var(--la-wave)"/>
+    <circle cx="24" cy="31" r="15" fill="var(--la-fill)" stroke="var(--la-line)" stroke-width="2"/>
+    <circle cx="19" cy="29" r="2.1" fill="var(--la-line)"/><circle cx="29" cy="29" r="2.1" fill="var(--la-line)"/>
+    <path d="M19.5 35.5q4.5 3.5 9 0" fill="none" stroke="var(--la-line)" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
+</svg>
+
+
+<div class="wrap">
+  <nav class="labnav" aria-label="Laboratorios de la asignatura"><a href="index.html">← Todos los laboratorios</a><span class="where">Tema 4 · laboratorio 4 de 9</span><span class="pn2"><a href="transformada.html" aria-label="Anterior: Transformada de Fourier">‹ Anterior</a><a href="correlacion.html" aria-label="Siguiente: Correlación y densidad espectral">Siguiente ›</a></span></nav>
+  <header>
+    <span class="eyebrow">Señales y Sistemas · Tema 4 · Laboratorio virtual</span>
+    <h1>Filtros y respuesta en frecuencia</h1>
+    <p>Casi todo lo que oyes, ves o mides ha pasado por varios filtros: el altavoz del móvil, el teléfono, la pared del vecino, el ecualizador de tu aplicación de música o el amplificador de un EEG. Aquí vas a ver qué le hace un sistema a cada frecuencia, cuándo una señal sale sin deformarse y por qué los filtros perfectos no existen. Usa auriculares: casi todo se escucha.</p>
+    <nav class="toc" aria-label="Partes del laboratorio">
+      <a href="#s0">Por qué filtrar</a><a href="#s1">1 · H(f)</a><a href="#s2">2 · Sin distorsión</a><a href="#s3">3 · Retardo de grupo</a><a href="#s4">4 · Ecualizar</a><a href="#s5">5 · Ideales</a><a href="#s6">6 · Reales</a><a href="#s7">7 · Aplicaciones</a><a href="#s8">8 · Juego</a>
+    </nav>
+  </header>
+
+  <!-- 0 -->
+  <section class="lab" id="s0" aria-labelledby="h0">
+    <div><h2 id="h0">¿Por qué filtrar?</h2>
+      <p class="lead">Un <b>filtro</b> deja pasar unas frecuencias y frena otras. Elige un sistema y escucha cómo cambia la misma canción. La curva es su <b>respuesta en frecuencia (frequency response)</b> |H(f)|: cuánto deja pasar de cada frecuencia.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><span class="lbl">Sistema</span>
+        <div class="seg" id="sg0"><button type="button" data-v="none" aria-pressed="true">Sin filtro</button><button type="button" data-v="tel" aria-pressed="false">Teléfono (300–3400 Hz)</button><button type="button" data-v="pared" aria-pressed="false">La pared del vecino</button><button type="button" data-v="movil" aria-pressed="false">Altavoz del móvil</button></div></div>
+    </div>
+    <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>|H(f)| del sistema</span><span class="chip">f en Hz, escala logarítmica</span></div>
+      <canvas id="c0" width="1000" height="260" role="img" aria-label="Respuesta en frecuencia"></canvas></div>
+    <div class="legend"><button type="button" class="btn primary" id="a0">▶ Escuchar la canción a través del sistema</button><button type="button" class="stopbtn">■ Parar sonido</button></div>
+    <div class="la"><svg class="la-av" aria-hidden="true"><use href="#la"/></svg><p><b>El La dice:</b> a través de la pared solo te llega el "bum bum" del bajo: la pared es un paso bajo.</p></div>
+  </section>
+
+  <!-- 1 -->
+  <section class="lab" id="s1" aria-labelledby="h1b">
+    <div><span class="parte">Parte 1</span><h2 id="h1b">Qué le hace un sistema a un tono</h2>
+      <p class="lead">En un sistema LTI, y(t) = x(t) ∗ h(t) y en frecuencia <b>Y(f) = X(f)·H(f)</b>. Si entra un tono A·cos(2πf₀t), sale <b>el mismo tono</b>, con la amplitud multiplicada por |H(f₀)| y la fase desplazada ∠H(f₀): <b>y(t) = A·|H(f₀)|·cos(2πf₀t + ∠H(f₀))</b>. Aquí el sistema es un filtro RC con R = 1 kΩ y C = 100 nF.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><label for="f1">Frecuencia del tono f₀ <output id="of1">500 Hz</output></label><input id="f1" type="range" min="1.7" max="4.2" step="0.005" value="2.699"></div>
+      <div class="field"><span class="lbl">Animación</span><div class="seg"><button type="button" id="sw1" aria-pressed="false">▶ Barrer f₀</button></div></div>
+    </div>
+    <div class="readout">
+      <div><span>|H(f₀)|</span><b id="r1a"></b></div>
+      <div><span>En decibelios 20·log₁₀|H|</span><b id="r1b"></b></div>
+      <div><span>∠H(f₀)</span><b id="r1c"></b></div>
+      <div><span>Retraso del tono −∠H/(2πf₀)</span><b id="r1d"></b></div>
+    </div>
+    <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--an)"></i>Entrada (gris) y salida (azul): 3 periodos</span><span class="chip">t en periodos de f₀</span></div>
+      <canvas id="c1a" width="1000" height="220" role="img" aria-label="Tono de entrada y salida"></canvas></div>
+    <div class="two">
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>|H(f)|</span><span class="chip">f en Hz</span></div>
+        <canvas id="c1b" width="900" height="260" role="img" aria-label="Módulo"></canvas></div>
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--di)"></i>∠H(f) en grados</span><span class="chip">f en Hz</span></div>
+        <canvas id="c1c" width="900" height="260" role="img" aria-label="Fase"></canvas></div>
+    </div>
+    <div class="legend"><button type="button" class="btn primary" id="a1x">▶ Entrada</button><button type="button" class="btn primary" id="a1y">▶ Salida</button><button type="button" class="stopbtn">■ Parar sonido</button></div>
+    <div class="predict" data-correct="c" id="p1">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">Entra un tono de 5000 Hz en el filtro RC. ¿Qué sale?</p>
+      <div class="opts">
+        <label><input type="radio" name="p1" value="a"> Un tono de 1592 Hz, la frecuencia de corte.</label>
+        <label><input type="radio" name="p1" value="b"> Un tono de 5000 Hz más varios armónicos nuevos.</label>
+        <label><input type="radio" name="p1" value="c"> Un tono de 5000 Hz más débil (|H| = 0,303) y retrasado.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>Un sistema LTI nunca crea frecuencias nuevas: cada delta de X(f) se multiplica por el valor de H en su frecuencia. A 5000 Hz, |H| = 1/√(1 + (2π·5000·10⁻⁴)²) ≈ 0,303 (−10,4 dB) y ∠H ≈ −72,3°.</p>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="lab" id="s2" aria-labelledby="h2b">
+    <div><span class="parte">Parte 2</span><h2 id="h2b">Transmisión sin distorsión</h2>
+      <p class="lead">Un sistema no distorsiona si la salida tiene <b>la misma forma</b> que la entrada: y(t) = K·x(t − t₀). En frecuencia, <b>H(f) = K·e^(−j2πft₀)</b>: módulo constante y <b>fase lineal</b>, las dos cosas a la vez. Entra la gaussiana x(t) = e^(−πt²). Prueba los tres sistemas.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><span class="lbl">Sistema</span>
+        <div class="seg" id="sg2"><button type="button" data-v="ok" aria-pressed="true">Sin distorsión</button><button type="button" data-v="amp" aria-pressed="false">Distorsión de amplitud</button><button type="button" data-v="fase" aria-pressed="false">Distorsión de fase</button></div></div>
+      <div class="field"><label for="K2">Ganancia K <output id="oK2">0,5</output></label><input id="K2" type="range" min="0.2" max="1.5" step="0.1" value="0.5"></div>
+      <div class="field"><label for="t02">Retardo t₀ <output id="ot02">3 s</output></label><input id="t02" type="range" min="0" max="5" step="0.5" value="3"></div>
+    </div>
+    <div class="readout">
+      <div><span>Altura del pico de y(t)</span><b id="r2a"></b></div>
+      <div><span>Centro del pico</span><b id="r2b"></b></div>
+      <div><span>¿Misma forma que K·x(t − t₀)?</span><b id="r2c"></b></div>
+    </div>
+    <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--an)"></i>x(t) (gris) e y(t) (azul)</span><span class="chip">t en s</span></div>
+      <canvas id="c2a" width="1000" height="240" role="img" aria-label="Gaussiana antes y después"></canvas></div>
+    <div class="two">
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>|H(f)|</span><span class="chip">f en Hz</span></div>
+        <canvas id="c2b" width="900" height="240" role="img" aria-label="Módulo"></canvas></div>
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--di)"></i>∠H(f) en radianes</span><span class="chip">f en Hz</span></div>
+        <canvas id="c2c" width="900" height="240" role="img" aria-label="Fase"></canvas></div>
+    </div>
+    <div class="predict" data-correct="b" id="p2">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">El sistema de "distorsión de fase" tiene |H(f)| = 1 para todas las frecuencias. ¿Cambia la forma de la gaussiana?</p>
+      <div class="opts">
+        <label><input type="radio" name="p2" value="a"> No: si no se quita ni se añade energía a ninguna frecuencia, la forma se conserva.</label>
+        <label><input type="radio" name="p2" value="b"> Sí: las componentes llegan con retrasos distintos y la forma cambia, aunque el módulo sea 1.</label>
+        <label><input type="radio" name="p2" value="c"> Solo cambia la altura.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>Con |H| = 1 el espectro de amplitud no cambia, pero la fase no es una recta: cada frecuencia se retrasa una cantidad distinta y la campana se deforma. Las dos condiciones (módulo constante y fase lineal) hacen falta a la vez.</p>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="lab" id="s3" aria-labelledby="h3b">
+    <div><span class="parte">Parte 3</span><h2 id="h3b">Retardo de grupo: ¿llegan todos a la vez?</h2>
+      <p class="lead">El <b>retardo de grupo (group delay)</b> τ<sub>g</sub>(f) = −(1/2π)·d∠H/df dice cuánto se retrasa cada zona del espectro. Si es constante, no hay distorsión de fase. Entra x(t) = cos(2π·100t) + cos(2π·300t) en dos sistemas con |H(f)| = 1: el A tiene fase lineal (retardo de 1 ms) y el B tiene fase constante −π/2.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><span class="lbl">Sistema</span>
+        <div class="seg" id="sg3"><button type="button" data-v="A" aria-pressed="true">A: fase lineal</button><button type="button" data-v="B" aria-pressed="false">B: fase constante</button></div></div>
+    </div>
+    <div class="readout">
+      <div><span>Retraso del tono de 100 Hz</span><b id="r3a"></b></div>
+      <div><span>Retraso del tono de 300 Hz</span><b id="r3b"></b></div>
+      <div><span>Pico de la salida</span><b id="r3c"></b></div>
+    </div>
+    <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--an)"></i>x(t) (gris) e y(t) (azul)</span><span class="chip">t en ms</span></div>
+      <canvas id="c3a" width="1000" height="240" role="img" aria-label="Dos tonos antes y después"></canvas></div>
+    <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--di)"></i>∠H(f) en grados</span><span class="chip">f en Hz</span></div>
+      <canvas id="c3b" width="1000" height="220" role="img" aria-label="Fase del sistema"></canvas></div>
+    <div class="legend"><button type="button" class="btn primary" id="a3x">▶ Entrada</button><button type="button" class="btn primary" id="a3y">▶ Salida del sistema elegido</button><button type="button" class="stopbtn">■ Parar sonido</button></div>
+    <div class="predict" data-correct="a" id="p3">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">Escucha la entrada y la salida del sistema B. ¿Suenan distinto?</p>
+      <div class="opts">
+        <label><input type="radio" name="p3" value="a"> Casi igual: el oído es poco sensible a la fase de los armónicos de un sonido estable, aunque la forma de onda sea otra.</label>
+        <label><input type="radio" name="p3" value="b"> Muy distinto, porque la forma de onda ha cambiado.</label>
+        <label><input type="radio" name="p3" value="c"> B suena una octava más agudo.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>La distorsión de fase casi no se oye en un sonido estable, pero es grave en datos digitales (los pulsos se ensanchan y se solapan) y en EEG, porque falsea la latencia de los potenciales evocados. Por eso en EEG se usan filtros de fase lineal o se filtra hacia delante y hacia atrás (filtfilt en MATLAB).</p>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="lab" id="s4" aria-labelledby="h4b">
+    <div><span class="parte">Parte 4</span><h2 id="h4b">Ecualizar: deshacer lo que hizo el canal</h2>
+      <p class="lead">El canal H(f) = 1/(1 + jf/1000) atenúa los agudos. Detrás ponemos un <b>ecualizador (equalizer)</b> I(f) = K·e^(−j2πft₀)/H(f): con K = 1 y t₀ = 0, I(f) = 1 + jf/1000, que <b>realza los agudos</b>. Pero el canal también añade algo de ruido, y donde el ecualizador amplifica mucho, amplifica también el ruido. Por eso los ecualizadores reales limitan su ganancia.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><label for="g4">Ganancia máxima del ecualizador <output id="og4">20 dB</output></label><input id="g4" type="range" min="0" max="40" step="1" value="20"></div>
+      <div class="field"><label for="n4">Ruido del canal <output id="on4">bajo</output></label><input id="n4" type="range" min="0" max="2" step="1" value="1"></div>
+    </div>
+    <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>|H(f)| canal (naranja), |I(f)| ecualizador (morado) y |H·I| total (azul)</span><span class="chip">dB, f en Hz logarítmica</span></div>
+      <canvas id="c4" width="1000" height="280" role="img" aria-label="Canal y ecualizador"></canvas></div>
+    <div class="readout">
+      <div><span>|H·I| a 8 kHz</span><b id="r4a"></b></div>
+      <div><span>Frecuencia hasta la que se ecualiza bien</span><b id="r4b"></b></div>
+    </div>
+    <div class="legend"><button type="button" class="btn primary" id="a4o">▶ Original</button><button type="button" class="btn primary" id="a4c">▶ Tras el canal</button><button type="button" class="btn primary" id="a4e">▶ Ecualizada</button><button type="button" class="stopbtn">■ Parar sonido</button></div>
+    <div class="predict" data-correct="b" id="p4">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">Si el canal tuviera H(f) = 0 en alguna frecuencia, ¿podría el ecualizador recuperarla?</p>
+      <div class="opts">
+        <label><input type="radio" name="p4" value="a"> Sí, con una ganancia infinita en esa frecuencia.</label>
+        <label><input type="radio" name="p4" value="b"> No: esa información se ha perdido, y 1/H(f) solo amplificaría ruido.</label>
+        <label><input type="radio" name="p4" value="c"> Sí, si se usa un ecualizador de fase lineal.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>Multiplicar por 0 no se puede deshacer. En la práctica se ecualiza solo dentro de la banda de la señal y se limita la ganancia. El WiFi y el 4G/5G (OFDM) parten la señal en muchas subportadoras estrechas y ecualizan cada una con un solo número complejo.</p>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="lab" id="s5" aria-labelledby="h5b">
+    <div><span class="parte">Parte 5</span><h2 id="h5b">Filtros ideales… e imposibles</h2>
+      <p class="lead">Un filtro ideal deja pasar su <b>banda de paso (passband)</b> sin distorsión y elimina el resto. El paso bajo ideal es un rectángulo con fase lineal, H(f) = rect(f/2B)·e^(−j2πft₀), y su respuesta al impulso es <b>h(t) = 2B·Sa(2πB(t − t₀))</b>. Los otros tres salen del paso bajo. Fíjate en la zona naranja: h(t) no es cero para t &lt; 0.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><span class="lbl">Tipo de filtro</span>
+        <div class="seg" id="sg5"><button type="button" data-v="LP" aria-pressed="true">Paso bajo</button><button type="button" data-v="HP" aria-pressed="false">Paso alto</button><button type="button" data-v="BP" aria-pressed="false">Paso banda</button><button type="button" data-v="BE" aria-pressed="false">Banda eliminada</button></div></div>
+      <div class="field"><label for="B5">Corte B (o centro del paso banda) <output id="oB5">1 kHz</output></label><input id="B5" type="range" min="0.2" max="3" step="0.1" value="1"></div>
+      <div class="field"><label for="t05">Retardo t₀ <output id="ot05">1 ms</output></label><input id="t05" type="range" min="0" max="4" step="0.1" value="1"></div>
+    </div>
+    <div class="readout">
+      <div><span>Ancho de banda (solo f &gt; 0)</span><b id="r5a"></b></div>
+      <div><span>Energía de h(t) en t &lt; 0</span><b id="r5b"></b></div>
+      <div><span>h(t)</span><b id="r5c" style="font-size:13px"></b></div>
+    </div>
+    <div class="two">
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>|H(f)|</span><span class="chip">f en kHz</span></div>
+        <canvas id="c5a" width="900" height="260" role="img" aria-label="Filtro ideal en frecuencia"></canvas></div>
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--an)"></i>h(t)</span><span class="chip">t en ms · naranja: t &lt; 0</span></div>
+        <canvas id="c5b" width="900" height="260" role="img" aria-label="Respuesta al impulso"></canvas></div>
+    </div>
+    <div class="legend"><button type="button" class="btn primary" id="a5">▶ Escuchar la canción con este filtro</button><button type="button" class="stopbtn">■ Parar sonido</button></div>
+    <div class="predict" data-correct="c" id="p5">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">Si subes mucho t₀, ¿consigues que el paso bajo ideal sea causal?</p>
+      <div class="opts">
+        <label><input type="radio" name="p5" value="a"> Sí, con t₀ = 1/(2B) basta.</label>
+        <label><input type="radio" name="p5" value="b"> Sí, con t₀ = 4 ms.</label>
+        <label><input type="radio" name="p5" value="c"> No: la energía en t &lt; 0 baja, pero las colas de la Sa llegan hasta −∞. Nunca es exactamente causal.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>El filtro tendría que responder antes de que llegue el impulso: no es realizable en tiempo real. En la práctica se trunca h(t) y se acepta un filtro aproximado. Ese es el origen de los filtros reales de la parte 6.</p>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="lab" id="s6" aria-labelledby="h6b">
+    <div><span class="parte">Parte 6</span><h2 id="h6b">Filtros reales: RC y Butterworth</h2>
+      <p class="lead">Un filtro real tiene una <b>banda de transición (transition band)</b> y su fase no es exactamente lineal. El corte se define a <b>−3 dB</b>: donde |H| cae a 1/√2 ≈ 0,707 (la mitad de la <b>potencia</b>, no de la amplitud). El RC tiene H(f) = 1/(1 + j2πfRC) y f<sub>3dB</sub> = 1/(2πRC). Un Butterworth de orden N, |H(f)| = 1/√(1 + (f/f<sub>c</sub>)^(2N)), cae −20N dB por década.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><label for="R6">Resistencia R <output id="oR6">1 kΩ</output></label><input id="R6" type="range" min="0.2" max="10" step="0.1" value="1"></div>
+      <div class="field"><label for="C6">Condensador C <output id="oC6">100 nF</output></label><input id="C6" type="range" min="10" max="500" step="10" value="100"></div>
+      <div class="field"><label for="N6">Orden N (1 = RC) <output id="oN6">1</output></label><input id="N6" type="range" min="1" max="8" step="1" value="1"></div>
+    </div>
+    <div class="readout">
+      <div><span>f<sub>3dB</sub> = 1/(2πRC)</span><b id="r6a"></b></div>
+      <div><span>|H| a 5 kHz</span><b id="r6b"></b></div>
+      <div><span>Caída lejos del corte</span><b id="r6c"></b></div>
+      <div><span>Retardo de grupo a 100 Hz</span><b id="r6d"></b></div>
+    </div>
+    <div class="two">
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>|H(f)| en dB (gris discontinuo: ideal)</span><span class="chip">f en Hz logarítmica</span></div>
+        <canvas id="c6a" width="900" height="280" role="img" aria-label="Módulo del filtro real"></canvas></div>
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--di)"></i><span>Retardo de grupo τ<sub>g</sub>(f)</span></span><span class="chip">µs</span></div>
+        <canvas id="c6b" width="900" height="280" role="img" aria-label="Retardo de grupo"></canvas></div>
+    </div>
+    <div class="legend"><button type="button" class="btn primary" id="a6">▶ Escuchar la canción con este filtro</button><button type="button" class="stopbtn">■ Parar sonido</button></div>
+    <div class="predict" data-correct="b" id="p6">
+      <span class="tag">Predice antes de tocar</span>
+      <p class="pq">Subes el orden de N = 1 a N = 8 con el mismo corte. ¿Qué pasa?</p>
+      <div class="opts">
+        <label><input type="radio" name="p6" value="a"> Se parece más al ideal en todo: módulo y fase.</label>
+        <label><input type="radio" name="p6" value="b"> El módulo cae mucho más rápido, pero el retardo de grupo se dispara cerca del corte: más distorsión de fase.</label>
+        <label><input type="radio" name="p6" value="c"> Cambia la frecuencia de corte.</label>
+      </div>
+      <div class="row"><button type="button" class="btn primary chk">Comprobar</button></div>
+      <p class="fb" hidden></p>
+      <p class="expl" hidden>Todos pasan por −3 dB en f<sub>c</sub>. Un orden alto estrecha la banda de transición, pero la fase se vuelve muy poco lineal cerca del corte. Siempre hay un compromiso.</p>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="lab" id="s7" aria-labelledby="h7b">
+    <div><span class="parte">Parte 7</span><h2 id="h7b">Aplicaciones</h2>
+      <p class="lead">Dos usos reales más (el del teléfono ya lo oíste en la parte 0). Elige uno.</p></div>
+    <div class="ctrlbar">
+      <div class="field"><span class="lbl">Aplicación</span>
+        <div class="seg" id="sg7"><button type="button" data-v="eeg" aria-pressed="true">Limpiar un EEG</button><button type="button" data-v="am" aria-pressed="false">Demodular AM</button></div></div>
+    </div>
+    <div class="sub on" id="sub7a">
+      <p class="note">Un EEG simulado de 10 s (fₛ = 256 Hz) con deriva lenta, ritmo alfa de 10 Hz, ruido muscular de alta frecuencia y zumbido de 50 Hz. El preprocesado típico es un <b>paso banda de 0,5 a 40 Hz</b> y un <b>notch (banda eliminada)</b> en 50 Hz.</p>
+      <div class="ctrlbar">
+        <div class="field"><span class="lbl">Paso banda 0,5–40 Hz</span><div class="seg" id="bp7"><button type="button" data-v="0" aria-pressed="true">No</button><button type="button" data-v="1" aria-pressed="false">Sí</button></div></div>
+        <div class="field"><span class="lbl">Notch en 50 Hz</span><div class="seg" id="nt7"><button type="button" data-v="0" aria-pressed="true">No</button><button type="button" data-v="1" aria-pressed="false">Sí</button></div></div>
+      </div>
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--an)"></i>EEG (µV)</span><span class="chip">t en s</span></div>
+        <canvas id="c7a" width="1000" height="220" role="img" aria-label="EEG"></canvas></div>
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>Espectro |X(f)| en dB</span><span class="chip">f en Hz</span></div>
+        <canvas id="c7b" width="1000" height="220" role="img" aria-label="Espectro del EEG"></canvas></div>
+    </div>
+    <div class="sub" id="sub7b">
+      <p class="note">Mensaje m(t) = cos(2π·500t) y portadora de f<sub>p</sub> = 4 kHz (valores bajos para poder oírlo). El receptor multiplica por cos(2πf<sub>p</sub>t + θ) y filtra con un paso bajo de corte B y ganancia 2/A<sub>c</sub>. Para recuperar el mensaje hace falta <b>f<sub>m</sub> &lt; B &lt; 2f<sub>p</sub> − f<sub>m</sub></b> y que θ sea pequeño (demodulación <b>coherente</b>).</p>
+      <div class="ctrlbar">
+        <div class="field"><label for="B7">Corte del paso bajo B <output id="oB7">2 kHz</output></label><input id="B7" type="range" min="0.1" max="10" step="0.1" value="2"></div>
+        <div class="field"><label for="th7">Error de fase θ <output id="oth7">0°</output></label><input id="th7" type="range" min="0" max="90" step="5" value="0"></div>
+      </div>
+      <div class="readout">
+        <div><span>¿Se cumple f<sub>m</sub> &lt; B &lt; 2f<sub>p</sub> − f<sub>m</sub>?</span><b id="r7a"></b></div>
+        <div><span>Amplitud del mensaje recuperado</span><b id="r7b"></b></div>
+      </div>
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--mu)"></i>R(f) tras multiplicar (f &gt; 0) y el paso bajo</span><span class="chip">f en kHz</span></div>
+        <canvas id="c7c" width="1000" height="240" role="img" aria-label="Espectro tras demodular"></canvas></div>
+      <div class="pn"><div class="hd"><span class="nm"><i class="sw" style="background:var(--an)"></i>Salida (azul) y mensaje original (gris)</span><span class="chip">t en ms</span></div>
+        <canvas id="c7d" width="1000" height="200" role="img" aria-label="Salida del demodulador"></canvas></div>
+      <div class="legend"><button type="button" class="btn primary" id="a7m">▶ Mensaje</button><button type="button" class="btn primary" id="a7s">▶ Señal modulada</button><button type="button" class="btn primary" id="a7y">▶ Salida del receptor</button><button type="button" class="stopbtn">■ Parar sonido</button></div>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section class="lab" id="s8" aria-labelledby="h8b">
+    <div><span class="parte">Parte 8</span><h2 id="h8b">Los ocho errores típicos</h2>
+      <p class="lead">Ocho preguntas, una por cada error que más se repite en los exámenes. Al contestar ves la explicación.</p></div>
+    <div class="game">
+      <div class="gl">
+        <div class="prog"><span id="gprog">Pregunta 1 de 8</span><span id="gscore">Aciertos: 0</span></div>
+        <div class="bar"><i id="gbar"></i></div>
+        <div class="q-card" id="gq"></div>
+        <canvas id="gcan" width="900" height="300" role="img" aria-label="Figura de la pregunta" hidden></canvas>
+      </div>
+      <div class="gr">
+        <div class="answers" id="gans"></div>
+        <p class="fb" id="gfb" hidden></p>
+        <p class="expl" id="gex" hidden></p>
+        <div class="row" style="display:flex;gap:10px"><button type="button" class="btn primary" id="gnext" hidden>Siguiente</button></div>
+      </div>
+    </div>
+    <div class="la"><svg class="la-av" aria-hidden="true"><use href="#la"/></svg><p><b>El La dice:</b> con la respuesta en frecuencia ya sabes qué le pasa a cada nota que entra en un sistema. En el siguiente laboratorio, correlación y densidad espectral.</p></div>
+  </section>
+
+    <div class="nextlab"><span>¿Terminado? Sigue con el siguiente:</span><a class="go" href="correlacion.html">Tema 4 · <b>Correlación y densidad espectral</b> →</a><a href="index.html">Volver a todos los laboratorios</a></div>
+
+  <footer>© 2026 Irene Fondón García · CC BY-NC-SA 4.0 · Producción asistida por IA (Claude, Anthropic). Todas las señales se generan y se filtran en el navegador. Notación: Y(f) = X(f)·H(f); H(f) = |H(f)|·e^(j∠H(f)); τ<sub>g</sub>(f) = −(1/2π)·d∠H/df; h<sub>LP</sub>(t) = 2B·Sa(2πB(t − t₀)); f en hercios.</footer>
+</div>
+<script>
+
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt=(v,d=0)=>v.toLocaleString('es-ES',{maximumFractionDigits:d,minimumFractionDigits:d});
+const fm=(v,d=2)=>v.toLocaleString('es-ES',{maximumFractionDigits:d});
+const TAU=2*Math.PI, PI=Math.PI, MONO='"IBM Plex Mono", "Courier New", monospace';
+const MINUS=s=>String(s).replace(/-/g,'−');
+const SUBD='₀₁₂₃₄₅₆₇₈₉';
+const sub=n=>String(n).split('').map(d=>d==='-'?'₋':SUBD[+d]).join('');
+const Sa=x=>Math.abs(x)<1e-12?1:Math.sin(x)/x;
+function seg(id,cb){const g=$(id);g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));cb(b.dataset.v);});}
+function geom(c){const r=c.clientWidth||c.width;const k=Math.max(1,c.width/r);const u=11.5*k;return{W:c.width,H:c.height,k,u,pl:3.4*u,pr:1.2*u,pt:1.2*u,pb:2.6*u};}
+
+/* ---------- predicciones ---------- */
+function initPredict(card,onDone){
+  card.querySelectorAll('input[type=radio]').forEach(r=>{r.id=card.id+'-'+r.value;});
+  const fb=card.querySelector('.fb'),ex=card.querySelector('.expl'),btn=card.querySelector('.chk');
+  btn.addEventListener('click',()=>{
+    const sel=card.querySelector('input:checked');
+    if(!sel){fb.hidden=false;fb.className='fb no';fb.textContent='Elige una opción antes de comprobar.';return;}
+    const ok=sel.value===card.dataset.correct;
+    card.querySelectorAll('.opts label').forEach(l=>{l.classList.remove('right','wrong');const v=l.querySelector('input').value;if(v===card.dataset.correct)l.classList.add('right');else if(v===sel.value)l.classList.add('wrong');});
+    fb.hidden=false;fb.className='fb '+(ok?'ok':'no');fb.textContent=ok?'Correcto.':'No exactamente. Lee la explicación.';
+    ex.hidden=false;
+    if(onDone)onDone(ok);
+  });
+}
+document.querySelectorAll('.predict[data-correct]').forEach(c=>initPredict(c));
+
+/* ---------- audio ---------- */
+let actx=null,node=null;
+function stopSound(){if(node){try{node.stop();}catch(e){}node=null;}}
+function playBuf(buf,rate){
+  try{
+    if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==='suspended')actx.resume();
+    stopSound();
+    const ab=actx.createBuffer(1,buf.length,rate);ab.copyToChannel(buf,0);
+    node=actx.createBufferSource();node.buffer=ab;
+    const gn=actx.createGain();gn.gain.value=0.5;node.connect(gn).connect(actx.destination);node.start();
+  }catch(e){}
+}
+function fade(x,ms,SR){const n=Math.round(ms/1000*SR);for(let i=0;i<n&&i<x.length;i++){const w=i/n;x[i]*=w;x[x.length-1-i]*=w;}return x;}
+function normalize(y,peak){let m=0;for(let i=0;i<y.length;i++)m=Math.max(m,Math.abs(y[i]));if(m>0)for(let i=0;i<y.length;i++)y[i]*=peak/m;return y;}
+document.querySelectorAll('.stopbtn').forEach(b=>b.addEventListener('click',stopSound));
+
+/* ---------- dibujo ---------- */
+function plotFrame(c,x0,x1,y0,y1,xt,yt,box){
+  const g=c.getContext('2d'),G=geom(c),{W,H,k,u,pl,pr}=G;
+  const top=box?box[0]:G.pt,bot=box?box[1]:H-G.pb;
+  const X=t=>pl+(t-x0)/(x1-x0)*(W-pl-pr),Y=v=>top+(y1-v)/(y1-y0)*(bot-top);
+  if(!box)g.clearRect(0,0,W,H);
+  g.font=u+'px '+MONO;g.lineWidth=k;g.setLineDash([]);
+  g.strokeStyle=css('--grid');
+  yt.forEach(([v])=>{g.beginPath();g.moveTo(pl,Y(v));g.lineTo(W-pr,Y(v));g.stroke();});
+  xt.forEach(([v])=>{g.beginPath();g.moveTo(X(v),top);g.lineTo(X(v),bot);g.stroke();});
+  if(y0<0&&y1>0){g.strokeStyle=css('--line');g.lineWidth=1.5*k;g.beginPath();g.moveTo(pl,Y(0));g.lineTo(W-pr,Y(0));g.stroke();}
+  g.fillStyle=css('--muted');g.textAlign='right';g.textBaseline='middle';
+  yt.forEach(([v,l])=>g.fillText(l,pl-.5*u,Y(v)));
+  g.textAlign='center';g.textBaseline='top';
+  xt.forEach(([v,l])=>g.fillText(l,X(v),bot+.5*u));
+  g.textBaseline='alphabetic';
+  const inv=px=>x0+(px-pl)/(W-pl-pr)*(x1-x0);
+  return {g,G,X,Y,inv,top,bot,k,u,W,H,pl,pr};
+}
+function clipBox(P){const {g,pl,W,pr,top,bot}=P;g.save();g.beginPath();g.rect(pl,top-2,W-pl-pr,bot-top+4);g.clip();}
+function curve(P,f,x0,x1,n,color,w){
+  const {g,X,Y,k}=P;clipBox(P);g.beginPath();
+  for(let i=0;i<=n;i++){const t=x0+(x1-x0)*i/n;const px=X(t),py=Y(f(t));i?g.lineTo(px,py):g.moveTo(px,py);}
+  g.strokeStyle=color;g.lineWidth=w*k;g.lineJoin='round';g.stroke();g.restore();
+}
+function stems(P,items,color,w,dot){
+  const {g,X,Y,k,u}=P;g.strokeStyle=color;g.fillStyle=color;g.lineWidth=w*k;
+  items.forEach(([x,y,col])=>{if(col){g.strokeStyle=col;g.fillStyle=col;}g.beginPath();g.moveTo(X(x),Y(0));g.lineTo(X(x),Y(y));g.stroke();if(dot){g.beginPath();g.arc(X(x),Y(y),.32*u,0,TAU);g.fill();}});
+}
+function bars(P,items,bw){
+  const {g,X,Y}=P;items.forEach(([x,y,col])=>{g.fillStyle=col;const x0=X(x)-bw/2;const y0=Y(0),y1=Y(y);g.fillRect(x0,Math.min(y0,y1),bw,Math.abs(y1-y0)||1);});
+}
+function label(P,txt,x,y,color,al){const {g,u}=P;g.font=u+'px '+MONO;g.fillStyle=color||css('--soft');g.textAlign=al||'left';g.textBaseline='alphabetic';g.fillText(txt,x,y);}
+
+
+/* ---------- utilidades nuevas ---------- */
+function curveGap(P,f,x0,x1,n,color,w){
+  const {g,X,Y,k}=P;clipBox(P);g.beginPath();let pen=false;
+  for(let i=0;i<=n;i++){const t=x0+(x1-x0)*i/n,v=f(t);if(!isFinite(v)){pen=false;continue;}const px=X(t),py=Y(v);if(pen)g.lineTo(px,py);else{g.moveTo(px,py);pen=true;}}
+  g.strokeStyle=color;g.lineWidth=w*k;g.lineJoin='round';g.stroke();g.restore();
+}
+function arrow(P,x,h,color,txt){
+  const {g,X,Y,k,u}=P;g.strokeStyle=color;g.fillStyle=color;g.lineWidth=2.6*k;
+  g.beginPath();g.moveTo(X(x),Y(0));g.lineTo(X(x),Y(h));g.stroke();
+  const hh=.9*u,sg=h>=0?1:-1;g.beginPath();g.moveTo(X(x),Y(h));g.lineTo(X(x)-.45*u,Y(h)+sg*hh);g.lineTo(X(x)+.45*u,Y(h)+sg*hh);g.closePath();g.fill();
+  if(txt)label(P,txt,X(x)+.7*u,Y(h)+.9*u,color);
+}
+function specBars(P,arr,x0,dx,fmax,color,w){ // arr[k] en f=x0+k·dx (solo hasta fmax)
+  const {g,X,Y,k,pl,W,pr}=P;g.strokeStyle=color;g.lineWidth=w*k;g.beginPath();
+  const cols=Math.floor(W-pl-pr),last=Math.min(arr.length-1,Math.floor((fmax-x0)/dx));
+  for(let c=0;c<cols;c++){
+    const fa=P.inv(pl+c),fb=P.inv(pl+c+1);let ia=Math.max(0,Math.floor((fa-x0)/dx)),ib=Math.min(last,Math.floor((fb-x0)/dx));if(ib<ia)ib=ia;if(ia>last)break;
+    let m=0;for(let i=ia;i<=ib;i++)if(arr[i]>m)m=arr[i];
+    g.moveTo(pl+c+.5,Y(0));g.lineTo(pl+c+.5,Y(m));
+  }
+  g.stroke();
+}
+
+/* ---------- utilidades del laboratorio ---------- */
+function tk(arr,suf,d){return arr.map((v,i)=>[v,MINUS(fm(v,d==null?2:d))+(suf&&i===arr.length-1?suf:'')]);}
+function rng(a,b,s){const r=[];for(let v=a;v<=b+1e-9;v+=s)r.push(+v.toFixed(6));return r;}
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function gauss(r){let u=0,v=0;while(!u)u=r();v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(TAU*v);}
+function fft(re,im,inv){
+  const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t;}}
+  for(let len=2;len<=n;len<<=1){const ang=(inv?2:-2)*PI/len,wr=Math.cos(ang),wi=Math.sin(ang);
+    for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<len/2;j++){const a=i+j,b=a+len/2,xr=re[b]*cr-im[b]*ci,xi=re[b]*ci+im[b]*cr;re[b]=re[a]-xr;im[b]=im[a]-xi;re[a]+=xr;im[a]+=xi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t;}}}
+  if(inv)for(let i=0;i<n;i++){re[i]/=n;im[i]/=n;}
+}
+const arrF=(arr,t0,dt)=>t=>{const i=Math.round((t-t0)/dt);return i>=0&&i<arr.length?arr[i]:0;};
+function fillCurve(P,f,x0,x1,n,color,alpha){
+  const {g,X,Y}=P;clipBox(P);g.beginPath();g.moveTo(X(x0),Y(0));
+  for(let i=0;i<=n;i++){const t=x0+(x1-x0)*i/n;g.lineTo(X(t),Y(f(t)));}
+  g.lineTo(X(x1),Y(0));g.closePath();g.globalAlpha=alpha;g.fillStyle=color;g.fill();g.globalAlpha=1;g.restore();
+}
+function vline(P,x,color,dash){const {g,X,top,bot,k}=P;g.save();if(dash)g.setLineDash([6*k,5*k]);g.strokeStyle=color;g.lineWidth=1.6*k;g.beginPath();g.moveTo(X(x),top);g.lineTo(X(x),bot);g.stroke();g.restore();}
+function dots(P,pts,color){const {g,X,Y,u}=P;g.fillStyle=color;pts.forEach(([x,y])=>{g.beginPath();g.arc(X(x),Y(y),.32*u,0,TAU);g.fill();});}
+const hz=v=>v>=1000?fm(v/1000,2)+' kHz':fm(v,0)+' Hz';
+
+
+const z0=v=>Math.abs(v)<1e-9?0:v;
+/* ---------- canción de prueba (32 kHz, 3 s) ---------- */
+const SR=32000,NS=3*SR,NF=131072;
+const SONG=(()=>{const y=new Float32Array(NS),r=mulberry(5);
+  const bass=[110,87.31,130.81,98],chords=[[220,261.63,329.63],[174.61,220,261.63],[261.63,329.63,392],[196,246.94,293.66]],mel=[880,987.77,1046.5,1174.66,1046.5,987.77,880,783.99,880,1046.5,1318.5,1174.66];
+  for(let i=0;i<NS;i++){const t=i/SR,b=Math.floor(t/.75)%4,tb=t%.75,eb=Math.min(1,tb/.01)*Math.exp(-tb/.5);
+    let s=0;for(let k=1;k<=6;k++)s+=.32/k*Math.sin(TAU*bass[b]*k*t);s*=eb;
+    for(const f of chords[b])s+=.06*Math.sin(TAU*f*t);
+    const m=Math.floor(t/.25)%12,tm=t%.25,em=Math.min(1,tm/.005)*Math.exp(-tm/.12);s+=em*(.14*Math.sin(TAU*mel[m]*t)+.05*Math.sin(TAU*2*mel[m]*t)+.02*Math.sin(TAU*3*mel[m]*t));
+    y[i]=s;}
+  let p=0,q=0;for(let i=0;i<NS;i++){const t=i/SR,th=t%.25,e=Math.exp(-th/.02),n=gauss(r);const d=n-p;p=n;const d2=d-q;q=d;y[i]+=.035*e*d2+.004*Math.sin(TAU*6000*t)*Math.exp(-(t%.5)/.1);}
+  normalize(y,.6);return y;})();
+function filt(x,H){ // H(f>=0) -> [re,im]
+  const re=new Float64Array(NF),im=new Float64Array(NF);for(let i=0;i<x.length;i++)re[i]=x[i];fft(re,im,false);
+  for(let k=0;k<=NF/2;k++){const f=k*SR/NF,[a,b]=H(f);const r0=re[k],i0=im[k];re[k]=r0*a-i0*b;im[k]=r0*b+i0*a;if(k>0&&k<NF/2){const j=NF-k,r1=re[j],i1=im[j];re[j]=r1*a+i1*b;im[j]=-r1*b+i1*a;}}
+  fft(re,im,true);const y=new Float32Array(x.length);for(let i=0;i<x.length;i++)y[i]=re[i];return y;
+}
+const play=(y,g)=>{const z=Float32Array.from(y);if(g!=null){for(let i=0;i<z.length;i++)z[i]*=g;}fade(z,20,SR);let m=0;for(const v of z)m=Math.max(m,Math.abs(v));if(m>.95)for(let i=0;i<z.length;i++)z[i]*=.95/m;playBuf(z,SR);};
+const tone=(f,a,ph,dur)=>{const n=Math.round(dur*SR),y=new Float32Array(n);for(let i=0;i<n;i++)y[i]=a*Math.cos(TAU*f*i/SR+(ph||0));return y;};
+/* eje logarítmico */
+const LT=[[Math.log10(20),'20'],[2,'100'],[Math.log10(500),'500'],[3,'1k'],[Math.log10(5000),'5k'],[4,'10k']];
+const LT2=[[1,'10'],[2,'100'],[3,'1k'],[4,'10k'],[5,'100k']];
+const mag=c=>Math.hypot(c[0],c[1]),cmul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]],cdiv=(a,b)=>{const d=b[0]*b[0]+b[1]*b[1];return [(a[0]*b[0]+a[1]*b[1])/d,(a[1]*b[0]-a[0]*b[1])/d];};
+const dBv=v=>20*Math.log10(Math.max(v,1e-9));
+function hline(P,y,col){const {g,Y,k}=P;g.save();g.setLineDash([6*k,5*k]);g.strokeStyle=col;g.lineWidth=1.3*k;g.beginPath();g.moveTo(P.pl,Y(y));g.lineTo(P.W-P.pr,Y(y));g.stroke();g.restore();}
+
+/* ====================== PARTE 0 ====================== */
+const SYS0={none:f=>1,tel:f=>1/Math.sqrt(1+Math.pow(300/Math.max(f,1e-3),4))/Math.sqrt(1+Math.pow(f/3400,8)),pared:f=>.8/Math.sqrt(1+Math.pow(f/150,4)),movil:f=>1/Math.sqrt(1+Math.pow(400/Math.max(f,1e-3),6))};
+let s0='none';seg('sg0',v=>{s0=v;up0();});
+function up0(){const P=plotFrame($('c0'),Math.log10(20),Math.log10(16000),0,1.15,LT,[[0,'0'],[.5,'0,5'],[1,'1']]);
+  fillCurve(P,lf=>SYS0[s0](Math.pow(10,lf)),Math.log10(20),Math.log10(16000),600,css('--mu'),.2);curve(P,lf=>SYS0[s0](Math.pow(10,lf)),Math.log10(20),Math.log10(16000),600,css('--mu'),2.6);}
+$('a0').addEventListener('click',()=>{const H=SYS0[s0];play(s0==='none'?SONG:filt(SONG,f=>[H(f),0]));});
+
+/* ====================== PARTE 1 ====================== */
+const RC1=1e-4,H1=f=>cdiv([1,0],[1,TAU*f*RC1]);
+function up1(){
+  const f0=Math.pow(10,+$('f1').value),H=H1(f0),m=mag(H),ph=Math.atan2(H[1],H[0]);
+  $('of1').textContent=hz(f0);$('r1a').textContent=fm(m,3);$('r1b').textContent=MINUS(fm(dBv(m),1))+' dB';$('r1c').textContent=MINUS(fm(ph*180/PI,1))+'°';$('r1d').textContent=fm(-ph/(TAU*f0)*1e6,1)+' µs';
+  let P=plotFrame($('c1a'),0,3,-1.2,1.2,tk(rng(0,3,1),' T₀',0),[[-1,'−1'],[0,'0'],[1,'1']]);
+  curve(P,u=>Math.cos(TAU*u),0,3,600,css('--ghost'),3);curve(P,u=>m*Math.cos(TAU*u+ph),0,3,600,css('--an'),2.4);
+  const L0=1.7,L1=4.2;
+  P=plotFrame($('c1b'),L0,L1,0,1.1,LT.slice(1).concat([[Math.log10(15000),'15k']]),[[0,'0'],[.707,'0,707'],[1,'1']]);
+  curve(P,lf=>mag(H1(Math.pow(10,lf))),L0,L1,500,css('--mu'),2.6);hline(P,.707,css('--soft'));vline(P,Math.log10(1/(TAU*RC1)),css('--soft'),true);dots(P,[[Math.log10(f0),m]],css('--an'));
+  P=plotFrame($('c1c'),L0,L1,-95,5,LT.slice(1).concat([[Math.log10(15000),'15k']]),[[-90,'−90°'],[-45,'−45°'],[0,'0°']]);
+  curve(P,lf=>{const h=H1(Math.pow(10,lf));return Math.atan2(h[1],h[0])*180/PI;},L0,L1,500,css('--di'),2.6);dots(P,[[Math.log10(f0),ph*180/PI]],css('--an'));
+}
+$('f1').step='any';$('f1').value=Math.log10(500);$('f1').addEventListener('input',up1);
+let run1=false;function tick1(){if(!run1)return;let v=+$('f1').value+.006;if(v>4.2)v=1.7;$('f1').value=v;up1();requestAnimationFrame(tick1);}
+$('sw1').addEventListener('click',()=>{run1=!run1;$('sw1').setAttribute('aria-pressed',String(run1));$('sw1').textContent=run1?'■ Parar':'▶ Barrer f₀';if(run1)tick1();});
+$('a1x').addEventListener('click',()=>play(tone(Math.pow(10,+$('f1').value),.4,0,1.2)));
+$('a1y').addEventListener('click',()=>{const f0=Math.pow(10,+$('f1').value),H=H1(f0);play(tone(f0,.4*mag(H),Math.atan2(H[1],H[0]),1.2));});
+
+/* ====================== PARTE 2 ====================== */
+let s2='ok';seg('sg2',v=>{s2=v;up2();});
+const N2=4096,T2a=-4,DT2=1/256;
+function H2(f,K,t0){let h=[K*Math.cos(-TAU*f*t0),K*Math.sin(-TAU*f*t0)];
+  if(s2==='amp')h=[h[0]/(1+Math.pow(f/.25,2)),h[1]/(1+Math.pow(f/.25,2))];
+  if(s2==='fase'){const p=-.05*Math.pow(TAU*f,3);h=cmul(h,[Math.cos(p),Math.sin(p)]);}return h;}
+function up2(){
+  const K=+$('K2').value,t0=+$('t02').value;$('oK2').textContent=fm(K,1);$('ot02').textContent=fm(t0,1)+' s';
+  const re=new Float64Array(N2),im=new Float64Array(N2);for(let i=0;i<N2;i++){const t=T2a+i*DT2;re[i]=Math.exp(-PI*t*t);}
+  fft(re,im,false);for(let k=0;k<N2;k++){const f=(k<=N2/2?k:k-N2)/(N2*DT2);const h=H2(f,K,t0),a=re[k],b=im[k];re[k]=a*h[0]-b*h[1];im[k]=a*h[1]+b*h[0];}fft(re,im,true);
+  let mi=0;for(let i=0;i<N2;i++)if(re[i]>re[mi])mi=i;const pk=re[mi],tc=T2a+mi*DT2;
+  let err=0;for(let i=0;i<N2;i++){const t=T2a+i*DT2;err=Math.max(err,Math.abs(re[i]-K*Math.exp(-PI*(t-t0)*(t-t0))));}
+  $('r2a').textContent=fm(pk,3);$('r2b').textContent='t = '+fm(tc,2)+' s';$('r2c').textContent=err<.01*K?'Sí':'No: la forma ha cambiado';
+  const yf=t=>{const i=Math.round((t-T2a)/DT2);return i>=0&&i<N2?re[i]:0;};
+  let P=plotFrame($('c2a'),-2,8,-.3,1.15,tk(rng(-2,8,1),' s',0),[[0,'0'],[.5,'0,5'],[1,'1']]);
+  curve(P,t=>Math.exp(-PI*t*t),-2,8,1500,css('--ghost'),3);if(s2!=='ok')curve(P,t=>K*Math.exp(-PI*(t-t0)*(t-t0)),-2,8,1500,css('--ok'),1.4);curve(P,yf,-2,8,1500,css('--an'),2.4);
+  if(s2!=='ok')label(P,'verde: lo que saldría sin distorsión',P.pl+.5*P.u,P.top+1.1*P.u,css('--soft'));
+  P=plotFrame($('c2b'),-1.5,1.5,0,1.6,tk(rng(-1.5,1.5,.5),'',1),[[0,'0'],[1,'1']]);
+  curve(P,f=>mag(H2(f,K,t0)),-1.5,1.5,600,css('--mu'),2.6);fillCurve(P,f=>Math.exp(-PI*f*f)*.25,-1.5,1.5,300,css('--ghost'),.5);
+  label(P,'gris: espectro de la gaussiana (a escala)',P.pl+.5*P.u,P.top+1.1*P.u,css('--soft'));
+  const ph=f=>{let p=-TAU*f*t0;if(s2==='fase')p+=-.05*Math.pow(TAU*f,3);return p;};
+  const pm=Math.max(Math.abs(ph(1.5)),1);
+  P=plotFrame($('c2c'),-1.5,1.5,-pm*1.1,pm*1.1,tk(rng(-1.5,1.5,.5),'',1),[[-Math.round(pm),MINUS('-'+Math.round(pm))],[0,'0'],[Math.round(pm),String(Math.round(pm))]]);
+  curve(P,ph,-1.5,1.5,600,css('--di'),2.6);
+}
+['K2','t02'].forEach(i=>$(i).addEventListener('input',up2));
+
+/* ====================== PARTE 3 ====================== */
+let s3='A';seg('sg3',v=>{s3=v;up3();});
+const x3=t=>Math.cos(TAU*100*t)+Math.cos(TAU*300*t);
+const y3=t=>s3==='A'?x3(t-1e-3):Math.sin(TAU*100*t)+Math.sin(TAU*300*t);
+function up3(){
+  let pk=0;for(let i=0;i<4000;i++)pk=Math.max(pk,Math.abs(y3(i*1e-5)));
+  $('r3a').textContent=s3==='A'?'1 ms':'2,5 ms';$('r3b').textContent=s3==='A'?'1 ms':'0,83 ms';$('r3c').textContent=fm(pk,2)+(s3==='A'?' (igual que la entrada)':' (la entrada llega a 2)');
+  let P=plotFrame($('c3a'),0,20,-2.2,2.2,tk(rng(0,20,5),' ms',0),[[-2,'−2'],[0,'0'],[2,'2']]);
+  curve(P,t=>x3(t/1000),0,20,1500,css('--ghost'),3);curve(P,t=>y3(t/1000),0,20,1500,css('--an'),2.4);
+  P=plotFrame($('c3b'),0,500,-200,20,tk(rng(0,500,100),' Hz',0),[[-180,'−180°'],[-90,'−90°'],[0,'0°']]);
+  curve(P,f=>s3==='A'?-360*f*1e-3:(f>0?-90:0),0,500,500,css('--di'),2.6);dots(P,[[100,s3==='A'?-36:-90],[300,s3==='A'?-108:-90]],css('--an'));
+}
+$('a3x').addEventListener('click',()=>{const n=SR*1.5,y=new Float32Array(n);for(let i=0;i<n;i++)y[i]=.25*x3(i/SR);play(y);});
+$('a3y').addEventListener('click',()=>{const n=SR*1.5,y=new Float32Array(n);for(let i=0;i<n;i++)y[i]=.25*y3(i/SR);play(y);});
+
+/* ====================== PARTE 4 ====================== */
+const H4=f=>cdiv([1,0],[1,f/1000]);
+const NOISE4=(()=>{const r=mulberry(8),y=new Float32Array(NS);for(let i=0;i<NS;i++)y[i]=gauss(r);return y;})();
+const I4=(f,G)=>{const I=[1,f/1000],m=mag(I),lim=Math.pow(10,G/20);return m>lim?[I[0]*lim/m,I[1]*lim/m]:I;};
+const NL=[0,.004,.02];
+function up4(){
+  const G=+$('g4').value,nl=+$('n4').value;$('og4').textContent=G+' dB';$('on4').textContent=['sin ruido','bajo','alto'][nl];
+  $('r4a').textContent=MINUS(fm(dBv(mag(cmul(H4(8000),I4(8000,G)))),1))+' dB';
+  const fl=1000*Math.sqrt(Math.max(0,Math.pow(10,G/10)-1));$('r4b').textContent=G===0?'no ecualiza':hz(fl);
+  const P=plotFrame($('c4'),Math.log10(20),Math.log10(16000),-45,45,LT,[[-40,'−40'],[-20,'−20'],[0,'0 dB'],[20,'20'],[40,'40']]);
+  const L=[Math.log10(20),Math.log10(16000)];
+  curve(P,lf=>dBv(mag(H4(Math.pow(10,lf)))),L[0],L[1],500,css('--mu'),2.4);curve(P,lf=>dBv(mag(I4(Math.pow(10,lf),G))),L[0],L[1],500,css('--di'),2.4);
+  curve(P,lf=>{const f=Math.pow(10,lf);return dBv(mag(cmul(H4(f),I4(f,G))));},L[0],L[1],500,css('--an'),3);
+}
+['g4','n4'].forEach(i=>$(i).addEventListener('input',up4));
+const chan4=()=>{const y=filt(SONG,f=>H4(f)),nl=NL[+$('n4').value];for(let i=0;i<NS;i++)y[i]+=nl*NOISE4[i];return y;};
+$('a4o').addEventListener('click',()=>play(SONG));
+$('a4c').addEventListener('click',()=>play(chan4()));
+$('a4e').addEventListener('click',()=>{const G=+$('g4').value;play(filt(chan4(),f=>I4(f,G)),1);});
+
+/* ====================== PARTE 5 ====================== */
+let s5='LP';seg('sg5',v=>{s5=v;up5();});
+function hpart(t,B,t0){const u=t-t0;if(s5==='LP'||s5==='HP')return (s5==='HP'?-1:1)*2*B*Sa(TAU*B*u);const W=B,f0=B;return (s5==='BE'?-1:1)*2*W*Sa(PI*W*u)*Math.cos(TAU*f0*u);}
+function Hmag5(f,B){const a=Math.abs(f);if(s5==='LP')return a<B?1:0;if(s5==='HP')return a>B?1:0;const inb=a>B/2&&a<1.5*B;return s5==='BP'?(inb?1:0):(inb?0:1);}
+function up5(){
+  const B=+$('B5').value,t0=+$('t05').value;$('oB5').textContent=fm(B,1)+' kHz';$('ot05').textContent=fm(t0,1)+' ms';
+  $('r5a').textContent=s5==='LP'?fm(B,1)+' kHz':s5==='HP'?'infinito':s5==='BP'?fm(B,1)+' kHz (de '+fm(B/2,2)+' a '+fm(1.5*B,2)+')':'—';
+  $('r5c').textContent={LP:'2B·Sa(2πB(t − t₀))',HP:'δ(t − t₀) − 2B·Sa(2πB(t − t₀))',BP:'2W·Sa(πW(t − t₀))·cos(2πf₀(t − t₀))',BE:'δ(t − t₀) − h_BP(t)'}[s5];
+  let en=0,eneg=0;for(let t=-300;t<=300;t+=.002){const v=hpart(t,B,t0);en+=v*v;if(t<0)eneg+=v*v;}
+  $('r5b').textContent=fm(100*eneg/en,1)+' %'+(s5==='HP'||s5==='BE'?' (sin contar la delta)':'');
+  let P=plotFrame($('c5a'),-4,4,0,1.3,tk(rng(-4,4,1),' kHz',0),[[0,'0'],[1,'1']]);
+  fillCurve(P,f=>Hmag5(f,B),-4,4,1600,css('--mu'),.25);curve(P,f=>Hmag5(f,B),-4,4,1600,css('--mu'),2.6);
+  const hm=s5==='BP'||s5==='BE'?2*B:2*B,ym=hm*1.25;
+  P=plotFrame($('c5b'),-4,6,-ym*.7,ym,tk(rng(-4,6,2),' ms',0),[[0,'0'],[2*B,'2B']]);
+  {const {g,X,top,bot}=P;g.save();g.globalAlpha=.15;g.fillStyle=css('--mu');g.fillRect(X(-4),top,X(0)-X(-4),bot-top);g.restore();}
+  curve(P,t=>hpart(t,B,t0),-4,6,2000,css('--an'),2.2);
+  if(s5==='HP'||s5==='BE')arrow(P,t0,ym*.92,css('--di'),'δ(t − t₀)');
+  vline(P,0,css('--soft'),true);
+}
+['B5','t05'].forEach(i=>$(i).addEventListener('input',up5));
+$('a5').addEventListener('click',()=>{const B=+$('B5').value*1000;play(filt(SONG,f=>[Hmag5(f/1000,B/1000),0]));});
+
+/* ====================== PARTE 6 ====================== */
+function H6(f,RC,N){const wc=1/RC,s=[0,TAU*f/wc];let h=[1,0];for(let k=1;k<=N;k++){const a=PI*(2*k+N-1)/(2*N),p=[Math.cos(a),Math.sin(a)];h=cdiv(h,[s[0]-p[0],s[1]-p[1]]);}return h;}
+const tg6=(f,RC,N)=>{const d=f*1e-3,r=cdiv(H6(f+d,RC,N),H6(f-d,RC,N));return -Math.atan2(r[1],r[0])/(TAU*2*d);};
+function up6(){
+  const R=+$('R6').value,C=+$('C6').value,N=+$('N6').value,RC=R*1e3*C*1e-9,fc=1/(TAU*RC);
+  $('oR6').textContent=fm(R,1)+' kΩ';$('oC6').textContent=C+' nF';$('oN6').textContent=String(N);
+  const h5=mag(H6(5000,RC,N));$('r6a').textContent=hz(fc);$('r6b').textContent=(h5<.001?'< 0,001':fm(h5,3))+' ('+MINUS(fm(dBv(h5),1))+' dB)';$('r6c').textContent=MINUS('-'+20*N)+' dB/década';$('r6d').textContent=fm(tg6(100,RC,N)*1e6,1)+' µs';
+  let P=plotFrame($('c6a'),1,5,-80,5,LT2,[[-80,'−80'],[-60,'−60'],[-40,'−40'],[-20,'−20'],[-3,'−3'],[0,'0 dB']]);
+  {const {g,X,Y,k}=P;g.save();g.setLineDash([6*k,5*k]);g.strokeStyle=css('--ghost');g.lineWidth=2*k;g.beginPath();g.moveTo(X(1),Y(0));g.lineTo(X(Math.log10(fc)),Y(0));g.lineTo(X(Math.log10(fc)),Y(-80));g.stroke();g.restore();}
+  hline(P,-3,css('--soft'));curve(P,lf=>dBv(mag(H6(Math.pow(10,lf),RC,N))),1,5,600,css('--mu'),2.6);dots(P,[[Math.log10(fc),-3.01]],css('--an'));
+  let tm=0;for(let lf=1;lf<=5;lf+=.01)tm=Math.max(tm,tg6(Math.pow(10,lf),RC,N));const ym=tm*1e6*1.15;
+  P=plotFrame($('c6b'),1,5,0,ym,LT2,[[0,'0'],[Math.round(ym/2),String(Math.round(ym/2))],[Math.round(ym/1.15),String(Math.round(ym/1.15))]]);
+  curve(P,lf=>tg6(Math.pow(10,lf),RC,N)*1e6,1,5,600,css('--di'),2.6);vline(P,Math.log10(fc),css('--soft'),true);
+}
+['R6','C6','N6'].forEach(i=>$(i).addEventListener('input',up6));
+$('a6').addEventListener('click',()=>{const RC=+$('R6').value*1e3*+$('C6').value*1e-9,N=+$('N6').value;play(filt(SONG,f=>H6(f,RC,N)));});
+
+/* ====================== PARTE 7 ====================== */
+seg('sg7',v=>{$('sub7a').classList.toggle('on',v==='eeg');$('sub7b').classList.toggle('on',v==='am');v==='eeg'?up7e():up7a();});
+let bp7=0,nt7=0;seg('bp7',v=>{bp7=+v;up7e();});seg('nt7',v=>{nt7=+v;up7e();});
+const FE=256,NE=2560,NFE=4096;
+const EEG=(()=>{const r=mulberry(14),x=new Float64Array(NE);let pk=0,dr=0,m1=0;for(let i=0;i<NE;i++){const t=i/FE;dr+=.02*gauss(r);dr*=.999;const w=gauss(r);const hp=w-m1;m1=w;pk=.95*pk+gauss(r);
+  x[i]=45*Math.sin(TAU*.15*t+1)+8*dr+15*(.6+.4*Math.sin(TAU*.2*t))*Math.sin(TAU*10*t)+2.5*pk+6*hp+12*Math.sin(TAU*50*t);}return x;})();
+function up7e(){
+  const re=new Float64Array(NFE),im=new Float64Array(NFE);for(let i=0;i<NE;i++)re[i]=EEG[i];fft(re,im,false);
+  for(let k=0;k<NFE;k++){const f=(k<=NFE/2?k:NFE-k)*FE/NFE;let g=1;if(bp7&&(f<.5||f>40))g=0;if(nt7&&f>49&&f<51)g=0;re[k]*=g;im[k]*=g;}
+  const S=new Float64Array(NFE/2+1);for(let k=0;k<=NFE/2;k++)S[k]=Math.hypot(re[k],im[k]);
+  fft(re,im,true);
+  let P=plotFrame($('c7a'),0,10,-130,130,tk(rng(0,10,2),' s',0),[[-100,'−100'],[0,'0'],[100,'100 µV']]);
+  curve(P,t=>EEG[Math.min(NE-1,Math.round(t*FE))],0,10,1500,css('--ghost'),1.2);curve(P,t=>re[Math.min(NE-1,Math.round(t*FE))],0,10,1500,css('--an'),1.4);
+  P=plotFrame($('c7b'),0,128,0,90,tk(rng(0,128,16),' Hz',0),[[0,'0'],[40,'40'],[80,'80 dB']]);
+  curve(P,f=>{const k=Math.round(f*NFE/FE);let s=0;for(let j=k-2;j<=k+2;j++)s+=S[Math.max(0,Math.min(NFE/2,j))];return Math.max(0,dBv(s/5));},0,128,800,css('--mu'),1.6);
+  [[.5,'0,5'],[10,'alfa'],[40,'40'],[50,'50 Hz']].forEach(([f,t])=>label(P,t,P.X(f),P.top+1.1*P.u,css('--soft'),'center'));
+}
+const FM=500,FP=4000;
+function up7a(){
+  const B=+$('B7').value,th=+$('th7').value*PI/180;$('oB7').textContent=fm(B,1)+' kHz';$('oth7').textContent=$('th7').value+'°';
+  const Bh=B*1000,ok=Bh>FM&&Bh<2*FP-FM;
+  $('r7a').textContent=ok?'Sí':Bh<=FM?'No: B es demasiado bajo y se pierde el mensaje':'No: pasan componentes de alta frecuencia';
+  $('r7b').textContent=Bh>FM?fm(Math.cos(th),2)+' (= cos θ)':'0';
+  let P=plotFrame($('c7c'),0,10,0,.35,tk(rng(0,10,1),' kHz',0),[[0,'0'],[.125,'1/8'],[.25,'1/4']]);
+  {const {g,X,Y,k}=P;g.save();g.globalAlpha=.12;g.fillStyle=css('--ok');g.fillRect(X(0),P.top,X(Math.min(10,B))-X(0),P.bot-P.top);g.restore();}
+  vline(P,B,css('--ok'),true);label(P,'paso bajo, ganancia 2',P.X(Math.min(B,9))+.4*P.u,P.top+1.1*P.u,css('--ok'));
+  stems(P,[[FM/1000,Math.cos(th)/4,css('--an')],[(2*FP-FM)/1000,1/8,css('--mu')],[(2*FP+FM)/1000,1/8,css('--mu')]],css('--an'),3,true);
+  const y=t=>(Bh>FM?Math.cos(th)*Math.cos(TAU*FM*t):0)+(Bh>2*FP-FM?.5*Math.cos(TAU*(2*FP-FM)*t+th):0)+(Bh>2*FP+FM?.5*Math.cos(TAU*(2*FP+FM)*t+th):0);
+  P=plotFrame($('c7d'),0,6,-1.8,1.8,tk(rng(0,6,1),' ms',0),[[-1,'−1'],[0,'0'],[1,'1']]);
+  curve(P,t=>Math.cos(TAU*FM*t/1000),0,6,600,css('--ghost'),3);curve(P,t=>y(t/1000),0,6,1800,css('--an'),1.8);
+  window.__y7=y;
+}
+['B7','th7'].forEach(i=>$(i).addEventListener('input',up7a));
+const gen=f=>{const n=SR*1.5,y=new Float32Array(n);for(let i=0;i<n;i++)y[i]=f(i/SR);return y;};
+$('a7m').addEventListener('click',()=>play(gen(t=>.4*Math.cos(TAU*FM*t))));
+$('a7s').addEventListener('click',()=>play(gen(t=>.4*Math.cos(TAU*FM*t)*Math.cos(TAU*FP*t))));
+$('a7y').addEventListener('click',()=>{up7a();const y=window.__y7;play(gen(t=>.4*y(t)));});
+
+/* ====================== PARTE 8: juego ====================== */
+const QS=[
+ {q:'Con la frecuencia f en hercios, ¿cómo se calcula el retardo de grupo?',o:['τg = −d∠H/df','τg = −(1/2π)·d∠H/df','τg = −2π·d∠H/df','τg = ∠H/f'],ok:1,ex:'Con ω es −d∠H/dω; como ω = 2πf, al derivar respecto a f aparece 1/(2π). Así τg sale en segundos. (Error 1: los 2π.)'},
+ {q:'Un sistema tiene |H(f)| = 1 en todas las frecuencias. ¿Seguro que no distorsiona?',o:['Sí, siempre','No: además necesita fase lineal','Solo si es causal','Solo si es real'],ok:1,ex:'Sin fase lineal las componentes llegan descolocadas (parte 3). (Error 2.)'},
+ {q:'AM con f_p = 100 kHz y f_m = 2 kHz. ¿Qué corte B del paso bajo del receptor sirve?',o:['1 kHz','10 kHz','200 kHz','100 kHz, el de la portadora'],ok:1,ex:'Hace falta f_m < B < 2f_p − f_m, es decir, 2 kHz < B < 198 kHz. Usa letras distintas para la portadora y el corte. (Error 3.)'},
+ {q:'¿Cuál es el ancho de banda de un paso bajo ideal de corte B?',o:['2B','B','B/2','Infinito'],ok:1,ex:'Se cuenta solo en frecuencias positivas. La parte negativa es el reflejo de la positiva. (Error 4.)'},
+ {q:'En la frecuencia de −3 dB, ¿a cuánto ha caído la amplitud?',o:['A la mitad, 0,5','A 0,707','A 0,3','A cero'],ok:1,ex:'−3 dB es la mitad de la potencia: |H|² = 1/2, así que |H| = 1/√2 ≈ 0,707. (Error 5.)'},
+ {q:'En AM con un mensaje sinusoidal, ¿hay una delta en f = 0 en S(f)?',o:['Sí, siempre','No: ni el mensaje ni la señal modulada tienen componente continua','Solo si A_c > 1','Solo en el receptor'],ok:1,ex:'S(f) tiene cuatro deltas en ±(f_p − f_m) y ±(f_p + f_m), y nada en 0. (Error 6.)'},
+ {q:'¿Se puede construir un paso bajo ideal en tiempo real?',o:['Sí, con un retardo grande','No: su h(t) no es cero para t < 0 (no es causal)','Sí, con un RC','Sí, si B es pequeño'],ok:1,ex:'La Sa se extiende hasta −∞. Aumentar t₀ ayuda, pero nunca la hace exactamente causal. (Error 7.)'},
+ {q:'H(f) = 2·e^(−j2πf·0,005) y x(t) = 3cos(2π·400t). ¿Qué sale?',o:['6cos(2π·400t), aparentemente sin retraso','3cos(2π·400(t − 5 ms))','6cos(2π·800t)','Nada'],ok:0,ex:'El desfase es −4π: dos vueltas completas, porque 5 ms son exactamente 2 periodos de 400 Hz. Con un solo tono el retardo no se ve. (Error 8.)'}
+];
+let gi=0,gScore=0,gDone=false;
+function gShow(){
+  const it=QS[gi];gDone=false;
+  $('gprog').textContent='Pregunta '+(gi+1)+' de '+QS.length;$('gscore').textContent='Aciertos: '+gScore;$('gbar').style.width=(gi/QS.length*100)+'%';
+  $('gq').innerHTML='<p></p>';$('gq').firstChild.textContent=it.q;
+  const box=$('gans');box.innerHTML='';
+  it.o.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.addEventListener('click',()=>gAns(i));box.appendChild(b);});
+  $('gfb').hidden=true;$('gex').hidden=true;$('gnext').hidden=true;
+}
+function gAns(i){
+  if(gDone)return;gDone=true;const it=QS[gi],ok=i===it.ok;if(ok)gScore++;
+  [...$('gans').children].forEach((b,j)=>{b.disabled=true;if(j===it.ok)b.classList.add('right');else if(j===i)b.classList.add('wrong');});
+  $('gfb').hidden=false;$('gfb').className='fb '+(ok?'ok':'no');$('gfb').textContent=ok?'Correcto.':'No exactamente.';
+  $('gex').hidden=false;$('gex').textContent=it.ex;$('gscore').textContent='Aciertos: '+gScore;
+  $('gnext').hidden=false;$('gnext').textContent=gi===QS.length-1?'Ver resultado':'Siguiente';
+}
+$('gnext').addEventListener('click',()=>{
+  if(gi>=QS.length){gi=0;gScore=0;gShow();return;}
+  gi++;if(gi<QS.length){gShow();return;}
+  $('gbar').style.width='100%';$('gans').innerHTML='';$('gfb').hidden=true;$('gex').hidden=true;
+  const n=gScore,tot=QS.length;
+  $('gq').innerHTML='<p></p>';$('gq').firstChild.textContent='Has acertado '+n+' de '+tot+'. '+(n===tot?'El La dice: ¡ni un error típico!':n>=6?'El La dice: casi perfecto; repasa las explicaciones de las que has fallado.':'El La dice: vuelve a las partes 2, 5 y 6 y prueba otra vez.');
+  $('gnext').textContent='Volver a empezar';gi=QS.length;$('gnext').hidden=false;
+});
+
+/* ====================== arranque ====================== */
+function redrawAll(){up0();up1();up2();up3();up4();up5();up6();if($('sub7a').classList.contains('on'))up7e();else up7a();}
+gShow();redrawAll();
+new MutationObserver(redrawAll).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redrawAll);}catch(e){}
+window.addEventListener('resize',()=>{clearTimeout(window.__rz);window.__rz=setTimeout(redrawAll,150);});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(redrawAll);
+})();
+
+</script>
+</body></html>
